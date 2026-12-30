@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Suno prompt writer</title>
+<meta name="claude:search" content="A Suno prompt writer. Pick a genre, tempo, key, mood, voice, length, extras and binaural version, and it writes the Lyrics, Style and Exclude text for Suno, ready to copy. You can add your own genres, moods, voices and extras, and save prompts in the browser. Send to Suno makes the song through your own Suno connection in Claude, after asking. Dark page with amber accents. Also known as a song prompt generator or prompt builder.">
+<meta name="viewport" content="width=device-width">
+<style>
+:root{color-scheme:dark;--back:#17181b;--card:#202226;--raised:#2e3137;--line:#4e535c;--ink:#f2f3f5;--soft:#a8aeb8;--amber:#ffb13d;--red:#ff7a70}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--back);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+header,main{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:20px 16px}
+h1{font-size:30px;line-height:1.1;margin:0 auto 0 0}
+main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;padding-bottom:32px;align-items:start}
+section{background:var(--card);border-radius:12px;padding:20px}
+form,.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+.wide{grid-column:1/-1}
+label,legend{display:block;font-size:14px;font-weight:600;color:var(--soft)}
+input,select,textarea{display:block;width:100%;margin-top:4px;min-height:44px;padding:9px 12px;border:1px solid transparent;border-radius:8px;background:var(--raised);color:var(--ink);font:inherit;font-weight:400;line-height:1.45}
+textarea{resize:vertical}
+button,.button{min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:var(--raised);color:var(--ink);font:inherit;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center}
+button:hover,.button:hover{background:#3b3f47}
+.main{background:var(--amber);color:var(--back);font-weight:600}.main:hover{background:#ffc56e}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+fieldset{border:0;padding:0;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips button{padding-inline:12px;font-size:15px}
+.chips [aria-pressed=true]{background:var(--amber);color:var(--back);font-weight:600}
+.add{color:var(--amber)}
+.out{display:flex;align-items:end;gap:12px;margin-top:18px}.out:first-of-type{margin-top:0}
+h2{font-size:18px;margin:0;color:var(--amber)}
+.out span{color:var(--soft);font-size:14px;margin-right:auto}.out .over{color:var(--red)}
+.note{color:var(--soft);font-size:14px;margin:0}
+#said{min-height:44px;display:flex;align-items:center;gap:10px;padding-inline:max(16px,3vw);max-width:1240px;margin:-8px auto 0}
+dialog{width:min(480px,calc(100vw - 32px));border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:20px}
+dialog::backdrop{background:#000a}
+dialog h2{margin-bottom:14px;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.row .end{margin-left:auto}
+#wrong{color:var(--red);min-height:1.5em;margin:12px 0 0}
+#saves{list-style:none;margin:0;padding:0;max-height:55vh;overflow:auto}
+#saves li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--raised)}
+#saves div{flex:1;overflow-wrap:anywhere}#saves small{display:block;color:var(--soft);font-size:14px}
+#genres{width:100%;margin-top:4px;gap:10px;text-align:left}#genres::after{content:"";width:8px;height:8px;margin:-4px 4px 0 auto;border:solid var(--soft);border-width:0 2px 2px 0;rotate:45deg;flex:none}
+#genres::before,.family h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+#chooser{width:min(960px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0 16px 16px}
+.top{display:flex;gap:8px;position:sticky;top:0;background:var(--card);padding:16px 0 12px}.top input{margin:0;flex:1}
+#families{columns:3 250px;column-gap:10px}
+.family{break-inside:avoid;margin-bottom:10px;padding:10px 6px;border-radius:10px;background:color-mix(in srgb,var(--c) 9%,var(--card))}
+.family h3{display:flex;align-items:center;gap:8px;margin:0 8px 4px;font-size:15px;color:var(--c)}
+.family button{display:block;width:100%;min-height:34px;padding:4px 8px;border-radius:6px;background:none;text-align:left;font-size:15px}
+.family button:hover{background:color-mix(in srgb,var(--c) 18%,var(--card))}.family button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 34%,var(--card))}
+@media(pointer:coarse){.family button{min-height:44px}}
+@media(max-width:760px){.top{flex-wrap:wrap}.top input{flex:1 0 100%}.top [data-close]{margin-left:auto}main{grid-template-columns:minmax(0,1fr)}section{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Suno prompt writer</h1>
+  <button id="save">Save</button><button id="saved">Open saved</button>
+  <a class="button main" id="suno" href="https://suno.com/create" target="_blank" rel="noopener">Open Suno</a><button class="main" id="send" hidden>Send to Suno</button>
+</header>
+<div id="said" role="status"><p class="note" id="note"></p><button id="undo" hidden>Undo</button></div>
+<main>
+  <section aria-label="Your choices">
+    <form id="picks" autocomplete="off">
+      <div class="wide"><label for="genres">Genre</label><button type="button" id="genres" aria-haspopup="dialog"></button><select id="genre" hidden></select></div>
+      <label>Tempo (BPM)<input id="bpm" inputmode="numeric" maxlength="3"></label>
+      <label>Key<select id="key"></select></label>
+      <label>Make me feel<select id="mood"></select></label>
+      <label>Voice<select id="voice"></select></label>
+      <label class="wide">Length<select id="minutes"></select></label>
+      <fieldset class="wide"><legend>Extras</legend><div class="chips" id="extras"></div></fieldset>
+      <label class="wide">Binaural<select id="binaural"></select></label>
+      <label class="wide">Arrangement<select id="arrangement"></select></label>
+      <label class="wide">Suno model<select id="model"></select></label>
+      <label class="wide">Title<input id="title" maxlength="80"></label>
+      <label class="wide">Anything else<textarea id="own" rows="2" maxlength="200"></textarea></label>
+      <label class="wide"><span id="wordsname">Words to sing</span><textarea id="words" rows="5"></textarea></label>
+    </form>
+    <p class="note" id="many" role="status" style="color:var(--amber);margin-top:12px"></p>
+  </section>
+  <section aria-label="Your prompt">
+    <div class="out"><h2><label for="lyrics" style="all:unset">Lyrics</label></h2><span id="nlyrics"></span><button data-fresh="lyrics" hidden>Rewrite</button><button data-copy="lyrics">Copy</button></div>
+    <textarea id="lyrics" rows="15"></textarea>
+    <div class="out"><h2><label for="style" style="all:unset">Style</label></h2><span id="nstyle"></span><button data-fresh="style" hidden>Rewrite</button><button data-copy="style">Copy</button></div>
+    <textarea id="style" rows="6"></textarea>
+    <div class="out"><h2><label for="exclude" style="all:unset">Exclude</label></h2><span></span><button data-fresh="exclude" hidden>Rewrite</button><button data-copy="exclude">Copy</button></div>
+    <textarea id="exclude" rows="2"></textarea>
+    <div class="out"><h2>Settings to pick in Suno</h2></div>
+    <p id="settings" style="margin:4px 0 0"></p>
+  </section>
+</main>
+<dialog id="chooser" aria-label="Pick a genre">
+  <div class="top"><input id="look" type="search" placeholder="Search, for example piano or 1992" aria-label="Search the genres" autocomplete="off"><button id="newgenre" class="add">+ Add your own</button><button data-close>Close</button></div>
+  <div id="families"></div>
+</dialog>
+<dialog id="adder" aria-labelledby="addname">
+  <h2 id="addname"></h2>
+  <form id="addform" class="two" autocomplete="off">
+    <label class="wide" id="whichbox">Add a new one, or change one of yours<select id="which"></select></label>
+    <label class="wide">Name<input id="oname" maxlength="40"></label>
+    <label data-for="genre">Tempo (BPM)<input id="obpm" inputmode="numeric" maxlength="3"></label>
+    <label data-for="genre">Key<select id="okey"></select></label>
+    <label class="wide" data-for="genre">Feeling it starts with<select id="omood"></select></label>
+    <label class="wide"><span id="owordsname"></span><textarea id="owords" rows="3" maxlength="300" aria-describedby="ohint"></textarea></label>
+    <p class="note wide" id="ohint" style="margin-top:-8px"></p>
+    <label class="wide" data-for="mood">Closest to, so the instruments change to fit it too<select id="olike"></select></label>
+    <label class="wide" data-for="genre voice extra binaural">Leave out, if there's anything you don't want<input id="oexclude" maxlength="200"></label>
+    <div class="wide"><p id="wrong" role="alert"></p><div class="row"><button class="main">Save</button><button type="button" data-close>Cancel</button><button type="button" id="remove" class="end">Remove</button></div></div>
+  </form>
+</dialog>
+<dialog id="opener" aria-labelledby="openname">
+  <h2 id="openname">Saved prompts</h2>
+  <p class="note" id="none">Nothing saved yet. Press Save to keep a prompt here.</p>
+  <ul id="saves"></ul>
+  <p class="note" style="margin-top:12px">They are kept in this browser only. Nobody else can see them, and clearing the browser's data removes them.</p>
+  <div class="row"><button data-close>Close</button></div>
+</dialog>
+<dialog id="sender" aria-labelledby="sendname">
+  <h2 id="sendname">Send this prompt to Suno?</h2>
+  <p id="sendsaid" role="status" style="margin:0;white-space:pre-line"></p>
+  <div id="spacebox" hidden style="margin-top:14px"><label>Suno workspace<input id="spacefind" type="search" placeholder="Type part of the name" autocomplete="off"></label><select id="space" size="6" aria-label="Your Suno workspaces" style="padding:4px"></select></div>
+  <p id="songs" class="chips"></p>
+  <div class="row"><button class="main" id="yes">Yes, make it</button><button data-close id="sendclose">Cancel</button></div>
+</dialog>
+<script type="text/plain" id="options">
+@OPTIONS@
+</script>
+<script id="core">
+// Writes the prompt. It does the same as src/Prompt.cs in the Windows app, and test/test.py checks that both write the same text.
+function PromptBook(options, mine) {
+  const parse = text => {
+    const found = [];
+    for (const raw of text.split('\n')) {
+      const line = raw.trim();
+      if (!line || line[0] === '#') continue;
+      const m = /^\[(family|genre|mood|voice|extra|binaural|arrangement)\]\s*(.+)$/.exec(line);
+      if (m) { found.push({ kind: m[1], name: m[2], lines: [] }); continue; }
+      const i = line.indexOf('=');
+      found[found.length - 1].lines.push([line.slice(0, i).trim(), line.slice(i + 1).trim()]);
+    }
+    return found;
+  };
+  const builtIn = parse(options);
+  // The usual one first. Max Mode makes a song more consistent and costs more.
+  const models = ['v6.1', 'v6.1-wild', 'v6.1 Max', 'v6.1-wild Max'];
+  const get = (e, key) => (e.lines.find(l => l[0] === key) || [0, ''])[1];
+  const all = () => builtIn.concat(mine.map(full));
+  const find = (kind, name) => all().find(e => e.kind === kind && e.name === name) || { kind, name: '', lines: [] };
+  const names = kind => all().filter(e => e.kind === kind).map(e => e.name);
+  const cap = s => s && s[0].toUpperCase() + s.slice(1);
+  const split = (s, at) => s.split(at).map(x => x.trim()).filter(x => x);
+  const brackets = (s, at) => split(s, at).map(x => '[' + cap(x) + ']');
+  const hasVoices = s => /\b(vocals?|voices?|choirs?|sung|sing(ing|ers?)?|rap(per|ping|s)?|spoken|speech|speaking|chants?|chanting|whisper(s|ed|ing)?)\b/i.test(s);
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+  function full(o) {
+    const lines = [], add = (...l) => lines.push(l);
+    if (o.kind === 'genre') {
+      const s = split(o.words, ','), first = s[0], second = s[1] || 'the rhythm', third = s[2] || 'a new layer';
+      add('bpm', String(+o.bpm)); add('key', o.key || 'A minor'); add('mood', o.mood);
+      add('want', s.slice(0, 2).join(s.length > 2 ? ', ' : ' and ') + (s.length > 2 ? ' and ' + third : '') + ' working together as one groove');
+      add('instruments', o.words);
+      add('mix', 'clear low end, every part in its own space, wide and balanced');
+      add('section', 'Intro | ' + first + ' on its own | hints of the other parts');
+      add('section', 'Groove | ' + second + ' joins ' + first + ' | the main pattern settles in');
+      add('section', 'Development | ' + third + ' comes in | small changes every eight bars');
+      add('section+', 'Breakdown | the rhythm thins out | ' + s[s.length - 1] + ' up front');
+      add('section', 'Build | parts return one at a time | energy keeps rising');
+      add('section', 'Main Section | every part playing | fullest point of the track');
+      add('section+', 'Variation | ' + first + ' changes its pattern | the full groove returns');
+      add('section', 'Outro | parts leave one at a time | ' + first + ' alone at the end');
+      add('style', o.name + ', {bpm} BPM, {key}, {voice}. ' + cap(o.words) + '. {mood}. Clear low end, every part in its own space. {extras}');
+      add('exclude', o.exclude); add('weirdness', '35'); add('influence', '70');
+    } else if (o.kind === 'mood') {
+      const like = builtIn.find(e => e.kind === 'mood' && e.name === o.like) || { lines: [] };
+      add('lyrics', o.words); add('style', cap(o.words) + (/\bmood$/i.test(o.words) ? '' : ' mood'));
+      add('keys', get(like, 'keys')); add('swap', get(like, 'swap')); add('drop', get(like, 'drop'));
+    } else if (o.kind === 'binaural') {
+      add('layers', o.words.split(', ').join(' | ')); add('peak', 'all binaural layers together');
+      add('style', o.words + (/binaural/i.test(o.words) ? '' : ', binaural 3D sound')); add('exclude', o.exclude);
+    } else {
+      add('lyrics', o.words.split(', ').join(' | '));
+      add('style', o.words + (o.kind === 'voice' && !hasVoices(o.words) ? ' vocal' : ''));
+      add('exclude', o.exclude);
+    }
+    return { kind: o.kind, name: o.name, own: true, lines };
+  }
+
+  // Takes out the signs that have a meaning in Suno's Lyrics box.
+  function clean(o) {
+    const list = t => (t || '').replace(/[\[\]{}|]+/g, ' ').split(/[,\n]/).map(p => p.replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '')).filter(p => p).join(', ');
+    const t = s => (s || '').trim();
+    return { kind: o.kind, name: t(o.name).replace(/[\[\]{}|,=\s]+/g, ' ').trim(), words: list(o.words), bpm: t(o.bpm), key: t(o.key), mood: t(o.mood), exclude: list(o.exclude), like: t(o.like) };
+  }
+
+  function wrong(o, before) {
+    if (!o.name) return 'Give it a name first.';
+    if (!o.words) return o.kind === 'genre' ? 'Type the sounds you want in it first.' : 'Describe it in a few words first.';
+    if (o.kind === 'genre' && !(/^\d+$/.test(o.bpm) && +o.bpm >= 20 && +o.bpm <= 300)) return 'Type a tempo between 20 and 300.';
+    if (builtIn.some(e => e.kind === o.kind && same(e.name, o.name)) || mine.some(x => x.kind === o.kind && x.name !== before && same(x.name, o.name))) return '"' + o.name + '" is already in the list. Give yours another name.';
+    return '';
+  }
+
+  // Changes a genre's words to fit a mood, all in one go, so that a new word isn't changed again.
+  function fitTo(text, mood) {
+    const swaps = {};
+    for (const s of get(mood, 'swap').split(';')) { const p = s.split('>'); if (p.length === 2) swaps[p[0].trim().toLowerCase()] = p[1].trim(); }
+    const keys = Object.keys(swaps).sort((a, b) => b.length - a.length);
+    if (!keys.length) return text;
+    text = text.replace(new RegExp('\\b(' + keys.join('|') + ')\\b', 'gi'), m => { const to = swaps[m.toLowerCase()]; return m[0] !== m[0].toLowerCase() ? cap(to) : to; });
+    return text.replace(/\b(\w+)(,| and)? \1\b/gi, '$1'); // "dark dark"
+  }
+
+  // Whether a voice sings words, and not only sounds.
+  const sings = name => { const v = find('voice', name); return get(v, 'lyrics') !== '' && get(v, 'words') !== 'none'; };
+
+  // Takes "no drums" and the like out of the user's own words. Those belong in Exclude: Suno may add what it only sees mentioned.
+  function wanted(own, not) {
+    const found = [];
+    for (const part of own.replace(/\r/g, '').split(/[,;\n]+|\.\s+|\s+(?:but|with|and)\s+(?=(?:no|without)\s)|\s+(?=without\s)/i)) {
+      const p = part.replace(/[\[\]\s]+/g, ' ').trim().replace(/[.,]+$/, ''); // a bracket would end a direction early
+      const m = /^(?:no|without|avoid|don['\u2019]t use|do not use) (?!more |less |longer |one |matter )(.+)$/i.exec(p);
+      if (m) not.push(...m[1].split(/ (?:and|or) (?:no )?/i).map(x => x.trim().toLowerCase()).filter(x => x)); else if (p) found.push(p);
+    }
+    return found.join(', ');
+  }
+
+  // The user's words for each section of a song with a chorus. Blocks can say what they are, as in "Chorus:". If none does, the second is the chorus.
+  function sungIn(blocks, names) {
+    const chorus = [], verse = [], bridge = [], plain = [], words = {};
+    for (const block of blocks) {
+      const m = /^\[?(chorus|hook|verse|bridge)( \d+)?\]?:?[ ]*\n\s*(\S[\s\S]*)$/i.exec(block), kind = m ? m[1].toLowerCase() : '';
+      (kind === 'chorus' || kind === 'hook' ? chorus : kind === 'bridge' ? bridge : kind === 'verse' ? verse : plain).push(m ? m[3] : block);
+    }
+    if (!chorus.length && plain.length && (plain.length > 1 || verse.length)) chorus.push(plain.splice(verse.length ? 0 : 1, 1)[0]);
+    else if (!chorus.length && plain.length === 1 && !bridge.length) chorus.push(plain.pop());
+    verse.push(...plain);
+    const places = names.map((n, i) => i).filter(i => names[i].endsWith('Chorus'));
+    if (chorus.length) places.forEach((at, i) => words[at] = i === places.length - 1 && chorus.length > places.length ? chorus.slice(i).join('\n\n') : chorus[Math.min(i, chorus.length - 1)]);
+    if (verse.length) words[names.indexOf('Verse 1')] = verse[0];
+    if (verse.length > 1) words[names.indexOf('Verse 2')] = verse[1];
+    bridge.push(...verse.slice(2));
+    if (bridge.length) words[names.indexOf('Bridge')] = bridge.join('\n\n');
+    return words;
+  }
+
+  function write(w) {
+    const genre = find('genre', w.genre), mood = find('mood', w.mood), voice = find('voice', w.voice), ears = find('binaural', w.binaural), plan = find('arrangement', w.arrangement);
+    const extras = w.extras.map(x => find('extra', x)).filter(x => x.name);
+    const bpm = w.bpm.trim() || get(genre, 'bpm'), key = w.key || get(genre, 'key');
+    const not = [], own = wanted(w.own, not);
+    const sung = get(voice, 'lyrics') !== '';
+    const half = String(Math.floor(((/^\d+$/.test(bpm) ? +bpm : +get(genre, 'bpm')) + 1) / 2)), pulses = part => brackets(get(ears, part).split('{half}').join(half), '|');
+    // Sounds that the user described can be voices themselves, such as chopped vocals.
+    const voices = !sung && (hasVoices(own) || genre.own && hasVoices(get(genre, 'instruments')) || extras.some(x => x.own && hasVoices(get(x, 'lyrics'))));
+    // The user's own words stay as they typed them, until they pick a mood other than the genre's own.
+    // So do the words of a genre with its own drums, bass and so on, which was written for its mood.
+    const deep = get(genre, 'drums') !== '', keep = get(genre, 'keep') !== '', fit = t => keep || (genre.own || deep) && w.mood === get(genre, 'mood') ? t : fitTo(t, mood);
+
+    // One short idea in a bracket, one bracket on a line, an empty line between groups.
+    const groups = [], group = (head, lines) => { if (lines.length) groups.push(['[' + head + ']', ...lines]); };
+    group('GLOBAL', ['[' + genre.name + ']', '[' + bpm + ' BPM]', '[' + key + ']', ...(get(mood, 'lyrics') ? ['[' + cap(get(mood, 'lyrics')) + ']'] : []),
+      sung ? '[With vocals]' : voices ? '[No lead singer]' : '[Completely instrumental]', '[Most important: ' + fit(get(genre, 'want')) + ']', ...(own ? ['[' + cap(own) + ']'] : []), ...(w.minutes <= 3 ? ['[Short version, straight to the point]'] : []), ...(get(genre, 'energy') && !get(plan, 'section') ? ['[Energy: ' + get(genre, 'energy') + ']'] : [])]);
+    group('INSTRUMENTS', brackets(fit(get(genre, 'instruments')), ','));
+    for (const part of ['drums', 'bass', 'harmony', 'effects']) group(part.toUpperCase(), brackets(fit(get(genre, part)), '|'));
+    group('EXTRAS', extras.flatMap(x => brackets(get(x, 'lyrics'), '|')));
+    group('BINAURAL LAYERS', pulses('layers'));
+    group('SPACE', pulses('space'));
+    group('MIX', brackets(fit(get(genre, 'mix')), ','));
+    group('VOCAL CHARACTER', [...brackets(get(voice, 'lyrics'), '|'), ...(get(voice, 'chops') && get(genre, 'hook') ? ['[Chop these words: ' + get(genre, 'hook').split(' / ').join(', ').replace(/[()]/g, '') + ']'] : [])]);
+
+    const verses = sings(w.voice) ? w.words.replace(/\r/g, '').split(/\n\s*\n/).map(v => v.trim()).filter(v => v) : [];
+    const linesOf = e => e.lines.filter(l => l[0] === 'section' || l[0] === 'section+' && w.minutes >= 5).map(l => l[1]);
+    const usual = linesOf(genre).map(l => l.split('|'));
+    const sections = get(plan, 'section') ? linesOf(plan).flatMap(l => l === '@first' ? usual.slice(0, 1) : l === '@last' ? usual.slice(-1) : l === '@middle' ? usual.slice(1, -1) : [l.split('|')]) : usual;
+    const fullest = Math.max(1, sections.findIndex(s => /^(Core|Drop|Peak|Return|Centre|Main Section|Final Chorus)$/.test(s[0].trim())));
+    if (w.minutes >= 7) sections.splice(fullest + 1, 0, ['Extended', 'the main idea carries on for longer', 'small changes every 16 bars']);
+    const heads = sections.map(s => s[0].trim());
+    // Without words of the user's own, a voice sings the genre's few lines.
+    const from = get(voice, 'hook') ? voice : genre, verse = get(from, 'verse').split(' / ').join('\n'), hook = get(from, 'hook').split(' / ').join('\n'), lines = hook !== '' && !verses.length && sings(w.voice);
+    let words = heads.includes('Final Chorus') ? sungIn(lines ? ['Verse:\n' + verse, 'Chorus:\n' + hook] : verses, heads) : null;
+    // Nobody sings in the first and last section or in a build-up. Verses beyond the last place all go there.
+    const places = heads.map((h, i) => i).filter(i => i > 0 && i < heads.length - 1 && heads[i] !== 'Build');
+    if (lines && !words) {
+      words = {};
+      const before = places.filter(i => i < fullest);
+      if (before.length) words[heads.includes('Verse') ? heads.indexOf('Verse') : before[Math.min(1, before.length - 1)]] = verse;
+      for (const i of places) if (i === fullest || heads[i] === 'Second Drop' || heads[i] === 'Final Drop') words[i] = hook;
+    }
+    // Where each section starts, to the nearest 5 seconds, for the extra that asks for it.
+    const clock = i => { const s = Math.floor(w.minutes * 60 * i / heads.length / 5) * 5; return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, timed = extras.some(x => get(x, 'times'));
+    sections.forEach((s, i) => {
+      group(s[0].trim(), [...(timed ? ['[' + clock(i) + ' to ' + clock(i + 1) + ']'] : []), ...s.slice(1, i === sections.length - 1 && get(ears, 'close') ? 2 : 10).flatMap(p => brackets(fit(p), '|')), ...(i === 0 ? pulses('open') : i === fullest ? pulses('peak') : i === sections.length - 1 ? pulses('close') : [])]);
+      if (words && words[i]) groups[groups.length - 1].push(words[i]);
+      const place = words ? -1 : places.indexOf(i);
+      if (place >= 0 && place < verses.length) groups[groups.length - 1].push(place === places.length - 1 ? verses.slice(place).join('\n\n') : verses[place]);
+    });
+    groups.push(['[End]']);
+    const lyrics = groups.map(g => g.join('\n')).join('\n\n');
+
+    const more = extras.map(x => get(x, 'style')).concat(get(ears, 'style'), get(plan, 'style'), own).filter(x => x).join(', ');
+    const fill = { bpm, key, mood: get(mood, 'style'), voice: voices ? 'no lead singer' : get(voice, 'style'), extras: more ? cap(more) + '.' : '' };
+    const style = (genre.name + fit(get(genre, 'style').slice(genre.name.length))).replace(/\{(\w+)\}/g, (m, k) => fill[k]).split(' .').join('').trim();
+
+    // Asking for a thing and ruling it out would confuse Suno.
+    const asked = (style + '\n' + lyrics.split('\n').filter(l => l[0] === '[').join('\n')).toLowerCase(), drop = split(get(mood, 'drop') + ',' + get(ears, 'drop'), ',');
+    const never = not.filter(x => !sung || !/^(vocals?|voices?|singing)$/.test(x));
+    const exclude = [...new Set([voices ? '' : get(voice, 'exclude'), ...never, get(genre, 'exclude'), ...extras.map(x => get(x, 'exclude')), get(ears, 'exclude')].flatMap(x => split(x, ',')))].filter(x => never.includes(x) || !drop.includes(x) && !asked.includes(x)).join(', ');
+    return { lyrics, style, exclude, settings: 'Model: ' + (models.includes(w.model) ? w.model : models[0]) + '\nVariety: 0\nWeirdness: ' + get(genre, 'weirdness') + '%\nStyle Influence: ' + get(genre, 'influence') + '%\nLength: ' + w.minutes + ':00 (Suno may come in shorter)' };
+  }
+
+  // Whether so many options are added that they can drown the genre.
+  const crowded = w => {
+    const genre = find('genre', w.genre), minor = k => /minor$/.test(k);
+    return w.extras.length + (w.binaural && w.binaural !== 'None' ? 1 : 0) + (w.arrangement && w.arrangement !== 'Usual' ? 1 : 0) + (get(find('voice', w.voice), 'chops') ? 1 : 0)
+      + (!genre.own && w.mood && w.mood !== get(genre, 'mood') ? 1 : 0) + (!genre.own && w.key && minor(w.key) !== minor(get(genre, 'key')) ? 1 : 0) >= 3;
+  };
+  // The Genre list's families, each with its colour and genres.
+  const families = () => builtIn.filter(e => e.kind === 'family').map(e => [e.name, get(e, 'colour')]).concat([['Your own', '#c3c8d1']]).map(([name, colour]) => ({ name, colour, genres: all().filter(g => g.kind === 'genre' && (g.own ? 'Your own' : get(g, 'group')) === name).map(g => g.name) })).filter(f => f.genres.length);
+  return { sings, models, families, crowded, keys: mood => get(find('mood', mood), 'keys').split(';').map(k => k.split(':').map(x => x.trim())).filter(k => k.length === 2), names, write, clean, wrong, ownWords: voice => get(find('voice', voice), 'hook') !== '', of: (genre, key) => { const v = get(find('genre', genre), key); return key === 'mood' && !find('mood', v).name ? names('mood')[0] : v; }, moods: builtIn.filter(e => e.kind === 'mood').map(e => e.name) };
+}
+</script>
+<script>
+{
+  const $ = id => document.getElementById(id), New = 'A new one', Any = 'None of these';
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const read = (k, or) => { try { return JSON.parse(localStorage.getItem('suno-prompts.' + k)) || or; } catch (e) { return or; } };
+  const keep = (k, v) => { try { localStorage.setItem('suno-prompts.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const Texts = ['lyrics', 'style', 'exclude'], Picks = ['genre', 'bpm', 'key', 'mood', 'voice', 'minutes', 'binaural', 'arrangement', 'model', 'title', 'own', 'words'];
+  const Keys = ['minor', 'major'].flatMap(m => 'A Bb B C C# D Eb E F F# G Ab'.split(' ').map(n => n + ' ' + m));
+  const Hints = {
+    genre: ['The sounds you want, with commas between them', 'For example: shuffled drums, warm wobbly bass, bright organ stabs'],
+    mood: ['How it should feel, in a few words', 'For example: late summer evening, warm and a little sad'],
+    voice: ['What the voice is like', 'For example: raspy female, close and quiet, long echo'],
+    extra: ['What it should sound like', 'For example: rain on a window, far away church bells'],
+    binaural: ['The pulses and how they move, with commas between them', 'For example: 10 Hz alpha pulse, slow circles around the head']
+  };
+  let mine = read('mine', []), saves = read('saves', []), extras = [], settings = '', edited = [], before = null, kind = '', lost = null;
+  let book = PromptBook($('options').textContent, mine);
+
+  const fillList = (id, items, more) => { const el = $(id), was = el.value, line = x => '<option>' + esc(x) + '</option>'; el.innerHTML = items.map(line).join('') + (more ? '<option value="+">+ Add your own...</option>' : ''); if (items.includes(was)) el.value = was; };
+  const lists = () => {
+    for (const k of ['genre', 'mood', 'voice', 'binaural']) fillList(k, book.names(k), true);
+    fillList('arrangement', book.names('arrangement')); fillList('model', book.models);
+    extras = extras.filter(x => book.names('extra').includes(x));
+    $('extras').innerHTML = book.names('extra').map(x => '<button type="button" aria-pressed="' + extras.includes(x) + '">' + esc(x) + '</button>').join('') + '<button type="button" class="add">+ Add your own</button>';
+  };
+  const say = (t, undo) => { $('note').textContent = t; $('undo').hidden = !undo; };
+  const wish = () => { const w = { extras }; for (const p of Picks) w[p] = $(p).value; w.minutes = +w.minutes; const b = w.bpm.trim(); if (!(/^\d+$/.test(b) && +b >= 20 && +b <= 300)) w.bpm = book.of(w.genre, 'bpm'); return w; };
+  const state = () => ({ ...wish(), bpm: $('bpm').value, texts: Texts.map(t => $(t).value), settings, edited });
+  const counts = () => {
+    $('genres').textContent = $('genre').value; $('genres').style.setProperty('--c', (book.families().find(f => f.genres.includes($('genre').value)) || { colour: 'transparent' }).colour);
+    for (const [id, most] of [['lyrics', 5000], ['style', 1000]]) { const n = $(id).value.length, el = $('n' + id); el.textContent = n.toLocaleString('en-GB') + ' of ' + most.toLocaleString('en-GB') + (n > most ? ', too long for Suno' : ''); el.className = n > most ? 'over' : ''; }
+    $('settings').textContent = settings.replace(/\n/g, ', ').replace(' (Suno may come in shorter)', '');
+    $('wordsname').textContent = $('voice').value === 'Instrumental' ? 'Words to sing (pick a voice first)' : !book.sings($('voice').value) ? 'Words to sing (this voice has no words)' : book.ownWords($('voice').value) ? 'Words to sing (empty: the voice\'s own)' : book.of($('genre').value, 'hook') ? 'Words to sing (empty: the style\'s own)' : 'Words to sing, empty line between verses';
+    $('many').textContent = book.crowded(wish()) ? 'That\'s many options for one song, so the genre may get lost. If it doesn\'t sound right, try fewer extras, or the feeling and key that the genre starts with.' : '';
+    for (const b of document.querySelectorAll('[data-fresh]')) b.hidden = !edited.includes(b.dataset.fresh);
+    keep('now', state());
+  };
+  // A box that the user changed by hand stays as it is, until they press Rewrite.
+  const write = () => {
+    const p = book.write(wish());
+    edited = edited.filter(t => $(t).value !== p[t]);
+    for (const t of Texts) if (!edited.includes(t)) $(t).value = p[t];
+    if (edited.length) say('Your own changes in ' + edited.map(t => t[0].toUpperCase() + t.slice(1)).join(' and ') + ' are kept. Press Rewrite there to write it new.');
+    settings = p.settings; counts();
+  };
+  // The key list has the ones that suit the feeling first.
+  const setKey = to => {
+    const best = book.keys($('mood').value), option = (k, why) => '<option value="' + esc(k) + '">' + esc(k + (why ? ', ' + why : '')) + '</option>';
+    const others = [...new Set([...Keys, to])].filter(k => k && !best.some(b => b[0] === k)).map(k => option(k)).join('');
+    $('key').innerHTML = best.length ? '<optgroup label="Best for ' + esc($('mood').value) + '">' + best.map(b => option(...b)).join('') + '</optgroup><optgroup label="All the others">' + others + '</optgroup>' : others;
+    $('key').value = to;
+  };
+  const takeGenre = () => { const of = k => book.of($('genre').value, k); $('bpm').value = of('bpm'); $('mood').value = of('mood'); setKey(of('key')); write(); };
+  // A feeling brings its best key, unless the one that was picked suits it too.
+  const takeMood = () => {
+    const best = book.keys($('mood').value), now = $('key').value, stay = !best.length || best.some(b => b[0] === now);
+    setKey(stay ? now : best[0][0]); write();
+    if (!stay) say('The key is now ' + best[0][0] + ', to suit ' + $('mood').value + '. You can pick another.' + (edited.length ? ' ' + $('note').textContent : ''));
+  };
+  const show = s => {
+    lists();
+    for (const p of Picks) if (p !== 'key' && s[p] != null) { const el = $(p); if (el.tagName !== 'SELECT' || [...el.options].some(o => o.value === String(s[p]))) el.value = s[p]; }
+    if (!s.binaural) $('binaural').value = 'None';
+    if (!s.arrangement) $('arrangement').value = 'Usual';
+    if (!s.model) $('model').value = book.models[0];
+    setKey(s.key || ''); extras = (s.extras || []).slice(); lists();
+    Texts.forEach((t, i) => $(t).value = s.texts[i]);
+    settings = s.settings; edited = Array.isArray(s.edited) ? s.edited.slice() : s.edited ? Texts.slice() : []; counts();
+  };
+
+  // The form for the user's own choices
+  const take = () => {
+    const o = mine.find(x => x.kind === kind && x.name === $('which').value), v = o || { name: '', words: '', bpm: '', exclude: '', like: '', key: $('key').value, mood: $('mood').value };
+    before = o ? o.name : null;
+    $('remove').hidden = !o; $('remove').textContent = 'Remove'; $('wrong').textContent = '';
+    $('oname').value = v.name; $('owords').value = v.words; $('obpm').value = v.bpm; $('oexclude').value = v.exclude; $('okey').value = v.key || 'A minor'; $('omood').value = v.mood; $('olike').value = v.like || Any;
+    if (!$('omood').value) $('omood').selectedIndex = 0;
+  };
+  const add = (k, picked) => {
+    kind = k;
+    const own = mine.filter(x => x.kind === k).map(x => x.name);
+    $('addname').textContent = 'Add your own ' + (k === 'mood' ? 'feeling' : k === 'binaural' ? 'binaural version' : k);
+    $('owordsname').textContent = Hints[k][0]; $('ohint').textContent = Hints[k][1];
+    for (const el of document.querySelectorAll('[data-for]')) el.hidden = !el.dataset.for.split(' ').includes(k);
+    $('whichbox').hidden = !own.length;
+    fillList('which', [New, ...own]); $('which').value = own.includes(picked) ? picked : New;
+    fillList('okey', [...new Set([...Keys, $('key').value, ...mine.map(x => x.key).filter(x => x)])]); fillList('omood', book.names('mood')); fillList('olike', [Any, ...book.moods]);
+    take(); $('adder').showModal(); $('oname').focus();
+  };
+  const changed = (made, gone) => {
+    keep('mine', mine); book = PromptBook($('options').textContent, mine);
+    if (kind === 'extra' && gone) extras = extras.map(x => x === gone ? made : x).filter(x => x);
+    lists();
+    if (made && kind !== 'extra') $(kind).value = made;
+    if (made && kind === 'extra' && !extras.includes(made)) { extras.push(made); lists(); }
+    kind === 'genre' ? takeGenre() : kind === 'mood' ? takeMood() : write();
+    say((made ? '"' + made + '" is in your list.' : 'Removed from your list.') + (edited.length ? ' Your own changes to the text are kept.' : ''));
+    $('adder').close();
+  };
+  $('which').onchange = take;
+  $('addform').onsubmit = e => {
+    e.preventDefault();
+    const g = kind === 'genre', o = book.clean({ kind, name: $('oname').value, words: $('owords').value, bpm: g ? $('obpm').value : '', key: g ? $('okey').value : '', mood: g ? $('omood').value : '', exclude: kind === 'mood' ? '' : $('oexclude').value, like: kind === 'mood' && $('olike').value !== Any ? $('olike').value : '' });
+    const why = book.wrong(o, before);
+    if (why) { $('wrong').textContent = why; return; }
+    const at = mine.findIndex(x => x.kind === kind && x.name === before);
+    if (at < 0) mine.push(o); else mine[at] = o;
+    if (kind === 'mood' && before) for (const x of mine) if (x.kind === 'genre' && x.mood === before) x.mood = o.name;
+    changed(o.name, before);
+  };
+  $('remove').onclick = () => {
+    if ($('remove').textContent === 'Remove') { $('remove').textContent = 'Press again to remove'; return; }
+    mine = mine.filter(x => !(x.kind === kind && x.name === before));
+    changed(null, before);
+  };
+  for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+
+  // The genres, a card for each family. Enter picks the first one that fits the search.
+  const listGenres = () => {
+    const words = $('look').value.toLowerCase().split(/\s+/).filter(x => x), now = $('genre').value;
+    const fit = book.families().map(f => ({ ...f, genres: f.genres.filter(g => words.every(w => (g + ' ' + f.name).toLowerCase().includes(w))) })).filter(f => f.genres.length);
+    $('families').innerHTML = fit.map(f => '<section class="family" style="--c:' + f.colour + '"><h3>' + esc(f.name) + '</h3>' + f.genres.map(g => '<button aria-pressed="' + (g === now) + '">' + esc(g) + '</button>').join('') + '</section>').join('') || '<p class="note">No genre fits that. You can add it yourself.</p>';
+  };
+  const pick = name => { $('chooser').close(); $('genre').value = name; say(''); takeGenre(); };
+  $('genres').onclick = () => { $('look').value = ''; listGenres(); $('chooser').showModal(); if (matchMedia('(pointer:coarse)').matches) $('genres').blur(); else $('look').focus(); };
+  $('look').oninput = listGenres;
+  $('look').onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); if (!$('look').value.trim()) return; const all = [...$('families').querySelectorAll('button')], b = all.find(x => x.textContent.toLowerCase().includes($('look').value.trim().toLowerCase())) || all[0]; if (b) pick(b.textContent); };
+  $('families').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.textContent); };
+  $('newgenre').onclick = () => { $('chooser').close(); add('genre', $('genre').value); };
+  $('chooser').onclick = e => { if (e.target === $('chooser')) $('chooser').close(); };
+
+  // The choices
+  $('picks').onsubmit = e => e.preventDefault();
+  for (const k of ['mood', 'voice', 'binaural']) {
+    let was = '';
+    $(k).onfocus = $(k).onpointerdown = () => { if ($(k).value !== '+') was = $(k).value; };
+    $(k).onchange = () => { say(''); if ($(k).value === '+') { $(k).value = was || book.names(k)[0]; add(k, $(k).value); return; } was = $(k).value; k === 'mood' ? takeMood() : write(); };
+  }
+  for (const k of ['key', 'minutes', 'arrangement', 'model']) $(k).onchange = () => { say(''); write(); };
+  for (const k of ['bpm', 'own', 'words']) $(k).oninput = () => write();
+  $('title').oninput = counts;
+  $('extras').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.className === 'add') { add('extra', extras[extras.length - 1]); return; }
+    const x = b.textContent, on = !extras.includes(x);
+    extras = on ? extras.concat(x) : extras.filter(y => y !== x);
+    extras = book.names('extra').filter(y => extras.includes(y)); // in the order of the list
+    b.setAttribute('aria-pressed', on); say(''); write();
+  };
+  for (const t of Texts) $(t).oninput = () => { if (!edited.includes(t)) edited.push(t); counts(); };
+  for (const b of document.querySelectorAll('[data-fresh]')) b.onclick = () => { const t = b.dataset.fresh; lost = [t, $(t).value]; edited = edited.filter(x => x !== t); write(); say('Your own changes were replaced.', true); };
+  $('undo').onclick = () => { $(lost[0]).value = lost[1]; edited.push(lost[0]); say(''); counts(); };
+  for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () => {
+    const box = $(b.dataset.copy);
+    try { await navigator.clipboard.writeText(box.value); } catch (e) { box.focus(); box.select(); if (!document.execCommand('copy')) { say('Press Ctrl+C to copy the marked text.'); return; } }
+    b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500);
+  };
+
+  // Saved prompts
+  const listSaves = () => {
+    $('none').hidden = saves.length > 0;
+    $('saves').innerHTML = saves.map((s, i) => '<li><div>' + esc(s.name) + '<small>' + esc(s.when) + '</small></div><button data-open="' + i + '">Open</button><button data-drop="' + i + '">Delete</button></li>').reverse().join('');
+  };
+  $('save').onclick = () => {
+    const base = $('title').value.trim() || $('genre').value + ' prompt';
+    let name = base; for (let n = 2; saves.some(s => s.name === name); n++) name = base + ' ' + n;
+    saves.push({ name, when: new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }), ...state() });
+    say(keep('saves', saves) ? 'Saved "' + name + '" in this browser.' : 'This browser doesn\'t let the page keep prompts. Copy the text instead.');
+  };
+  $('saved').onclick = () => { listSaves(); $('opener').showModal(); };
+  $('saves').onclick = e => {
+    const d = e.target.dataset;
+    if (d.open) { const s = saves[d.open]; show(s); const gone = $('genre').value !== s.genre || $('mood').value !== s.mood || $('voice').value !== s.voice || $('binaural').value !== (s.binaural || 'None') || extras.length < s.extras.length; say(gone ? 'Opened. It uses a choice that isn\'t in your list, so the text stays until you pick something.' : 'Opened "' + s.name + '".'); $('opener').close(); }
+    if (d.drop) { if (e.target.textContent === 'Delete') { e.target.textContent = 'Really delete?'; return; } saves.splice(d.drop, 1); keep('saves', saves); listSaves(); }
+  };
+
+  // Send to Suno, for the page on claude.ai: it goes through the viewer's own Suno connection in Claude. A copy opened from a file has none.
+  let mcp = null, sending = false, unsure = read('unsure', null); // the last send that got no answer, and its key, so that a second try can't pay twice
+  const call = async (tool, input) => { const x = (await mcp.callTool('Suno', tool, input, { cache: false })).payload; return typeof x === 'string' ? JSON.parse(x) : x; };
+  const trouble = e => ({
+    needs_reauth: 'Your Suno sign-in in Claude has run out. Reconnect Suno in Claude\'s settings, under Connectors.',
+    server_not_connected: 'Suno isn\'t connected in your Claude. Add it in Claude\'s settings, under Connectors.',
+    not_in_manifest: 'This page isn\'t allowed to use Suno. Reload it to be asked again.',
+    consent_required: 'This page isn\'t allowed to use Suno yet. Press Send to Suno to be asked again.',
+    approval_required: 'It needs your yes in Claude first. Press Send to Suno to be asked again.',
+    blocked_by_policy: 'Claude doesn\'t let this page make songs in Suno. Use the Copy buttons instead.',
+    rate_limited: 'That was too many tries at once. Wait a minute and try again.',
+    tool_error: 'Suno couldn\'t do that: ' + (e.message || 'no reason given')
+  })[e.code] || 'Suno didn\'t answer. Try again in a minute.';
+  const args = () => {
+    const set = name => +(new RegExp(name + ': (\\d+)').exec(settings) || [0, 0])[1];
+    const a = { title: $('title').value.trim(), lyrics: $('lyrics').value, style: $('style').value };
+    if ($('exclude').value.trim()) a.negative_style = $('exclude').value;
+    const [model, max] = (/^Model: (.+)$/m.exec(settings) || [0, 'v6.1'])[1].split(' ');
+    return { ...a, model, ...(max ? { max_mode: true } : {}), duration: 60 * Math.min(6, set('Length')), duration_strict: false, controls: { variety: set('Variety'), weirdness: set('Weirdness') / 100, style_influence: set('Style Influence') / 100 } };
+  };
+  const tell = (t, close) => { $('sendsaid').textContent = t; $('sendclose').textContent = close || 'Close'; };
+  // The workspace that the song goes into. The list keeps the last choice.
+  let asked = null, turn = 0, spaces = [], into = read('workspace', '');
+  const listSpaces = () => {
+    const words = $('spacefind').value.toLowerCase().split(/\s+/).filter(x => x), fit = spaces.filter(s => words.every(w => s.name.toLowerCase().includes(w)));
+    $('space').innerHTML = '<option value="">No workspace</option>' + fit.map(s => '<option value="' + esc(s.id) + '">' + esc(s.name) + ' (' + s.clip_count + (s.clip_count === 1 ? ' song' : ' songs') + ')</option>').join('');
+    if (words.length && fit.length && !fit.some(s => s.id === into)) into = fit[0].id;
+    $('space').value = into;
+  };
+  const getSpaces = async () => {
+    const found = [];
+    for (let cursor, n = 0; n < 20; n++) { const x = await call('workspaces-list', cursor ? { cursor } : {}); found.push(...x.workspaces); cursor = x.next_cursor; if (!cursor) break; }
+    return found;
+  };
+  $('spacefind').oninput = listSpaces;
+  $('space').onchange = () => { into = $('space').value; };
+  $('send').onclick = async () => {
+    if (sending) { $('sender').showModal(); return; }
+    const mine = ++turn; asked = null; $('yes').hidden = true; $('spacebox').hidden = true; $('songs').textContent = ''; $('sendname').textContent = 'Send this prompt to Suno?';
+    $('sender').showModal();
+    if ($('lyrics').value.length > 5000 || $('style').value.length > 1000) { tell('The Lyrics or Style text is too long for Suno. Shorten it first.'); return; }
+    tell('Looking up your credits and workspaces...', 'Cancel');
+    try {
+      let lost = '';
+      const listed = getSpaces().catch(e => { lost = trouble(e); return null; }), usage = await call('account-usage', {}), got = await listed;
+      const have = usage.suno_account.credits_remaining, a = args(), long = +$('minutes').value;
+      if (mine !== turn) return; // it was closed meanwhile
+      asked = a; $('yes').hidden = false;
+      if (got) { spaces = got; if (!spaces.some(s => s.id === into)) into = ''; $('spacefind').value = ''; listSpaces(); $('spacebox').hidden = false; $('space').selectedOptions[0].scrollIntoView({ block: 'nearest' }); } else into = '';
+      tell('It makes 2 versions of the song, which took about 20 credits the last times. You have ' + Number(have).toLocaleString('en-GB') + '.' + (a.max_mode ? '\n\nMax Mode is on, which costs more: probably about 40 credits, twice as much.' : '') + (long > 6 ? '\n\nSuno takes 6 minutes at most this way, so it asks for 6 instead of ' + long + '.' : '') + (unsure && unsure.what === JSON.stringify(a) ? '\n\nThis was sent before without an answer. Sending it again within a day won\'t charge you twice.' : '') + (got ? '' : '\n\nYour workspaces couldn\'t be listed, so the song goes into none. ' + lost), 'Cancel');
+    } catch (e) { if (mine === turn) tell(trouble(e)); }
+  };
+  $('sender').onclose = () => { if (!sending) turn++; };
+  $('yes').onclick = async () => {
+    if (sending || !asked) return;
+    sending = true; if (into) asked.workspace_id = into; if (!$('spacebox').hidden) keep('workspace', into); $('spacebox').hidden = true; $('yes').hidden = true; $('sendname').textContent = 'Making your song'; tell('Sending your prompt...');
+    const what = JSON.stringify(asked);
+    if (!unsure || unsure.what !== what) unsure = { what, key: 'suno-prompt-page-' + Date.now() + '-' + Math.random().toString(36).slice(2) };
+    keep('unsure', unsure);
+    try {
+      const made = await call('audio-create', { ...asked, idempotency_key: unsure.key });
+      unsure = null; keep('unsure', null);
+      let left = made.clip_ids && made.clip_ids.length ? made.clip_ids : [made.id], done = 0, why = '', missed = 0;
+      const all = left.length;
+      for (const until = Date.now() + 12 * 60000; left.length && Date.now() < until;) {
+        tell('Suno is making ' + all + ' versions: ' + done + ' finished. You can close this and carry on. They appear in your Suno library too.');
+        await new Promise(r => setTimeout(r, window.sunoWait || 10000));
+        for (const id of left.slice()) {
+          let s; try { s = await call('audio-retrieve', { id }); missed = 0; } catch (e) { if (++missed > 5) throw { code: 'lost' }; continue; }
+          if (s.status === 'error') { left = left.filter(x => x !== id); why = s.error && s.error.message || s.error || 'no reason given'; }
+          if (s.status !== 'complete') continue;
+          left = left.filter(x => x !== id); done++;
+          if (/^https:\/\/suno\.com\//.test(s.song_url || '')) { const a = document.createElement('a'); a.className = 'button'; a.target = '_blank'; a.rel = 'noopener'; a.href = s.song_url; a.textContent = 'Listen to version ' + done; $('songs').append(a); }
+        }
+      }
+      $('sendname').textContent = done ? 'Your song is ready' : 'No song yet';
+      tell(done ? done + ' of ' + all + ' versions finished. They are in your Suno library.' : why ? 'Suno couldn\'t make this song: ' + why : 'Suno is still making it. Look in your Suno library in a few minutes.');
+    } catch (e) {
+      if (['needs_reauth', 'server_not_connected', 'not_in_manifest', 'consent_required', 'approval_required', 'blocked_by_policy', 'rate_limited', 'tool_error'].includes(e.code) && unsure) { $('sendname').textContent = 'It wasn\'t sent'; tell(trouble(e)); }
+      else { $('sendname').textContent = 'Check your Suno library'; tell(unsure ? 'Suno didn\'t answer, so it may or may not be making the song. Look in your Suno library in a few minutes. If it isn\'t there, send the same prompt again: that won\'t charge you twice.' : 'Suno took your prompt, but the page lost touch with it. Your song should be in your Suno library in a few minutes.'); }
+    }
+    sending = false;
+    if (!$('sender').open) say($('sendname').textContent + '. ' + $('sendsaid').textContent);
+  };
+  if (window.claude && window.claude.use) window.claude.use('mcp').then(m => { mcp = m; $('send').hidden = !m; if (m) { $('suno').classList.remove('main'); say('Pick your sound, then press Send to Suno.'); } }).catch(() => {});
+
+  const start = data => {
+    $('minutes').innerHTML = [3, 4, 5, 6, 7, 8].map(n => '<option value="' + n + '">' + n + ' minutes</option>').join('');
+    lists(); $('minutes').value = 5;
+    if (data && data.texts) show(data); else takeGenre();
+    say('Pick your sound, then copy each part into Suno.' + (window.claude ? '' : ' This copy can\'t send to Suno itself. The online page and the Windows app can.'));
+  };
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(state);
+  if (hot && hot.ready) hot.ready(d => start(d && d.texts ? d : read('now', null))); else start(read('now', null));
+}
+</script>
+</body>
+</html>

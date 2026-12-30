@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Suno prompt writer</title>
+<meta name="claude:search" content="A Suno prompt writer. Pick a genre, tempo, key, mood, voice, length, extras and binaural version, and it writes the Lyrics, Style and Exclude text for Suno, ready to copy. You can add your own genres, moods, voices and extras, and save prompts in the browser. Send to Suno makes the song through your own Suno connection in Claude, after asking. Dark page with amber accents. Also known as a song prompt generator or prompt builder.">
+<meta name="viewport" content="width=device-width">
+<style>
+:root{color-scheme:dark;--back:#17181b;--card:#202226;--raised:#2e3137;--line:#4e535c;--ink:#f2f3f5;--soft:#a8aeb8;--amber:#ffb13d;--red:#ff7a70}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--back);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+header,main{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:20px 16px}
+h1{font-size:30px;line-height:1.1;margin:0 auto 0 0}
+main{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;padding-bottom:32px;align-items:start}
+section{background:var(--card);border-radius:12px;padding:20px}
+form,.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+.wide{grid-column:1/-1}
+label,legend{display:block;font-size:14px;font-weight:600;color:var(--soft)}
+input,select,textarea{display:block;width:100%;margin-top:4px;min-height:44px;padding:9px 12px;border:1px solid transparent;border-radius:8px;background:var(--raised);color:var(--ink);font:inherit;font-weight:400;line-height:1.45}
+textarea{resize:vertical}
+button,.button{min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:var(--raised);color:var(--ink);font:inherit;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center}
+button:hover,.button:hover{background:#3b3f47}
+.main{background:var(--amber);color:var(--back);font-weight:600}.main:hover{background:#ffc56e}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+fieldset{border:0;padding:0;margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips button{padding-inline:12px;font-size:15px}
+.chips [aria-pressed=true]{background:var(--amber);color:var(--back);font-weight:600}
+.add{color:var(--amber)}
+.out{display:flex;align-items:end;gap:12px;margin-top:18px}.out:first-of-type{margin-top:0}
+h2{font-size:18px;margin:0;color:var(--amber)}
+.out span{color:var(--soft);font-size:14px;margin-right:auto}.out .over{color:var(--red)}
+.note{color:var(--soft);font-size:14px;margin:0}
+#said{min-height:44px;display:flex;align-items:center;gap:10px;padding-inline:max(16px,3vw);max-width:1240px;margin:-8px auto 0}
+dialog{width:min(480px,calc(100vw - 32px));border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:20px}
+dialog::backdrop{background:#000a}
+dialog h2{margin-bottom:14px;color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.row .end{margin-left:auto}
+#wrong{color:var(--red);min-height:1.5em;margin:12px 0 0}
+#saves{list-style:none;margin:0;padding:0;max-height:55vh;overflow:auto}
+#saves li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--raised)}
+#saves div{flex:1;overflow-wrap:anywhere}#saves small{display:block;color:var(--soft);font-size:14px}
+#genres{width:100%;margin-top:4px;gap:10px;text-align:left}#genres::after{content:"";width:8px;height:8px;margin:-4px 4px 0 auto;border:solid var(--soft);border-width:0 2px 2px 0;rotate:45deg;flex:none}
+#genres::before,.family h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+#chooser{width:min(960px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0 16px 16px}
+.top{display:flex;gap:8px;position:sticky;top:0;background:var(--card);padding:16px 0 12px}.top input{margin:0;flex:1}
+#families{columns:3 250px;column-gap:10px}
+.family{break-inside:avoid;margin-bottom:10px;padding:10px 6px;border-radius:10px;background:color-mix(in srgb,var(--c) 9%,var(--card))}
+.family h3{display:flex;align-items:center;gap:8px;margin:0 8px 4px;font-size:15px;color:var(--c)}
+.family button{display:block;width:100%;min-height:34px;padding:4px 8px;border-radius:6px;background:none;text-align:left;font-size:15px}
+.family button:hover{background:color-mix(in srgb,var(--c) 18%,var(--card))}.family button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 34%,var(--card))}
+@media(pointer:coarse){.family button{min-height:44px}}
+@media(max-width:760px){.top{flex-wrap:wrap}.top input{flex:1 0 100%}.top [data-close]{margin-left:auto}main{grid-template-columns:minmax(0,1fr)}section{padding:16px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Suno prompt writer</h1>
+  <button id="save">Save</button><button id="saved">Open saved</button>
+  <a class="button main" id="suno" href="https://suno.com/create" target="_blank" rel="noopener">Open Suno</a><button class="main" id="send" hidden>Send to Suno</button>
+</header>
+<div id="said" role="status"><p class="note" id="note"></p><button id="undo" hidden>Undo</button></div>
+<main>
+  <section aria-label="Your choices">
+    <form id="picks" autocomplete="off">
+      <div class="wide"><label for="genres">Genre</label><button type="button" id="genres" aria-haspopup="dialog"></button><select id="genre" hidden></select></div>
+      <label>Tempo (BPM)<input id="bpm" inputmode="numeric" maxlength="3"></label>
+      <label>Key<select id="key"></select></label>
+      <label>Make me feel<select id="mood"></select></label>
+      <label>Voice<select id="voice"></select></label>
+      <label class="wide">Length<select id="minutes"></select></label>
+      <fieldset class="wide"><legend>Extras</legend><div class="chips" id="extras"></div></fieldset>
+      <label class="wide">Binaural<select id="binaural"></select></label>
+      <label class="wide">Arrangement<select id="arrangement"></select></label>
+      <label class="wide">Suno model<select id="model"></select></label>
+      <label class="wide">Title<input id="title" maxlength="80"></label>
+      <label class="wide">Anything else<textarea id="own" rows="2" maxlength="200"></textarea></label>
+      <label class="wide"><span id="wordsname">Words to sing</span><textarea id="words" rows="5"></textarea></label>
+    </form>
+    <p class="note" id="many" role="status" style="color:var(--amber);margin-top:12px"></p>
+  </section>
+  <section aria-label="Your prompt">
+    <div class="out"><h2><label for="lyrics" style="all:unset">Lyrics</label></h2><span id="nlyrics"></span><button data-fresh="lyrics" hidden>Rewrite</button><button data-copy="lyrics">Copy</button></div>
+    <textarea id="lyrics" rows="15"></textarea>
+    <div class="out"><h2><label for="style" style="all:unset">Style</label></h2><span id="nstyle"></span><button data-fresh="style" hidden>Rewrite</button><button data-copy="style">Copy</button></div>
+    <textarea id="style" rows="6"></textarea>
+    <div class="out"><h2><label for="exclude" style="all:unset">Exclude</label></h2><span></span><button data-fresh="exclude" hidden>Rewrite</button><button data-copy="exclude">Copy</button></div>
+    <textarea id="exclude" rows="2"></textarea>
+    <div class="out"><h2>Settings to pick in Suno</h2></div>
+    <p id="settings" style="margin:4px 0 0"></p>
+  </section>
+</main>
+<dialog id="chooser" aria-label="Pick a genre">
+  <div class="top"><input id="look" type="search" placeholder="Search, for example piano or 1992" aria-label="Search the genres" autocomplete="off"><button id="newgenre" class="add">+ Add your own</button><button data-close>Close</button></div>
+  <div id="families"></div>
+</dialog>
+<dialog id="adder" aria-labelledby="addname">
+  <h2 id="addname"></h2>
+  <form id="addform" class="two" autocomplete="off">
+    <label class="wide" id="whichbox">Add a new one, or change one of yours<select id="which"></select></label>
+    <label class="wide">Name<input id="oname" maxlength="40"></label>
+    <label data-for="genre">Tempo (BPM)<input id="obpm" inputmode="numeric" maxlength="3"></label>
+    <label data-for="genre">Key<select id="okey"></select></label>
+    <label class="wide" data-for="genre">Feeling it starts with<select id="omood"></select></label>
+    <label class="wide"><span id="owordsname"></span><textarea id="owords" rows="3" maxlength="300" aria-describedby="ohint"></textarea></label>
+    <p class="note wide" id="ohint" style="margin-top:-8px"></p>
+    <label class="wide" data-for="mood">Closest to, so the instruments change to fit it too<select id="olike"></select></label>
+    <label class="wide" data-for="genre voice extra binaural">Leave out, if there's anything you don't want<input id="oexclude" maxlength="200"></label>
+    <div class="wide"><p id="wrong" role="alert"></p><div class="row"><button class="main">Save</button><button type="button" data-close>Cancel</button><button type="button" id="remove" class="end">Remove</button></div></div>
+  </form>
+</dialog>
+<dialog id="opener" aria-labelledby="openname">
+  <h2 id="openname">Saved prompts</h2>
+  <p class="note" id="none">Nothing saved yet. Press Save to keep a prompt here.</p>
+  <ul id="saves"></ul>
+  <p class="note" style="margin-top:12px">They are kept in this browser only. Nobody else can see them, and clearing the browser's data removes them.</p>
+  <div class="row"><button data-close>Close</button></div>
+</dialog>
+<dialog id="sender" aria-labelledby="sendname">
+  <h2 id="sendname">Send this prompt to Suno?</h2>
+  <p id="sendsaid" role="status" style="margin:0;white-space:pre-line"></p>
+  <div id="spacebox" hidden style="margin-top:14px"><label>Suno workspace<input id="spacefind" type="search" placeholder="Type part of the name" autocomplete="off"></label><select id="space" size="6" aria-label="Your Suno workspaces" style="padding:4px"></select></div>
+  <p id="songs" class="chips"></p>
+  <div class="row"><button class="main" id="yes">Yes, make it</button><button data-close id="sendclose">Cancel</button></div>
+</dialog>
+<script type="text/plain" id="options">
+# Words for the app's Write a prompt screen. A mood's swaps change the genre's own words, so that the whole prompt fits the mood.
+# {bpm} {key} {voice} {mood} {extras} are filled in by the app.
+
+# The families in the Genre list, in this order, each with its own colour. A genre says which one it's in with group=.
+[family] Classic house
+colour=#f0a860
+[family] Piano and Italian house
+colour=#f090ac
+[family] Techno
+colour=#86b4ff
+[family] Rave, hardcore and breaks
+colour=#e2cf62
+[family] Trance
+colour=#bda2ff
+[family] Jungle and drum and bass
+colour=#79d190
+[family] Deep and chilled
+colour=#66cbc6
+
+[genre] Deep tech
+group=Deep and chilled
+mood=Hypnotic
+bpm=132
+key=G minor
+want=tight kick and dark rolling bass locked into one hypnotic groove
+instruments=kick tight and punchy, bass dark rolling groove, drums crisp minimal hats and a snapping clap, lead short dark synth stabs, pads vast and low in the mix, percussion clicks and shakers scattered around the space
+mix=tight kick, clean mono sub, dry drums up front, pads far behind
+section=Surface | low pulse and airy textures | filtered hints of the groove approach | quiet, curious
+section=Entering | kick and rolling bass arrive | hats start moving around the space | steady
+section=Deeper | synth stabs appear from different directions | low tones swell underneath | hypnotic, building
+section+=Tension | bass drops to one held note | clicks and shakers carry the rhythm | tight, waiting
+section=Core | every layer active | bass opens up, stabs come faster | fullest and deepest point
+section+=Return | groove strips back to kick and bass | a new stab pattern begins | rolling again
+section=Release | stabs leave, pads open wide | bass softens | warm, floating
+section=Outro | layers leave one at a time | low pulse alone at the end | calm
+style=Deep tech, {bpm} BPM, {key}, {voice}. Minimal hypnotic groove: tight punchy kick, dark rolling bass, crisp hats and a snapping clap. Short dark synth stabs appear around a vast low pad, with clicks and shakers moving through the space. {mood}. Dry drums up front, deep space behind, clean mono sub, smooth highs. {extras}
+exclude=muddy bass, cheesy EDM leads, busy melodies, snare rolls, harsh highs
+weirdness=35
+influence=70
+
+[genre] Deep melodic house
+group=Deep and chilled
+mood=Soulful and chilled
+bpm=124
+key=A minor
+want=relaxed swinging groove under jazzy Rhodes chords
+instruments=kick soft and round, bass warm sub, drums light shakers and swung hi-hats, lead jazzy Rhodes chords, pads atmospheric, plucks minimal and analog
+mix=warm and round, soft kick, clean mono sub, roomy chords
+section=Intro | pads and soft filtered percussion | Rhodes chords fade in | intimate
+section=Groove | kick, warm bass and shakers enter | Rhodes settles into a repeating phrase | relaxed, flowing
+section=Development | analog plucks join | chords grow richer | lifting gently
+section+=Drift | bass thins out | plucks echo into the distance | dreamy
+section=Breakdown | drums and bass drop out | Rhodes plays a new, more emotional phrase | spacious
+section=Return | full groove comes back | bass line moves more | warm peak
+section+=Late Groove | plucks and Rhodes answer each other | hats open | rolling, happy
+section=Outro | bass leaves, then drums | last chords and pads fade | calm
+style=Deep melodic house, {bpm} BPM, {key}, {voice}. Relaxed flowing groove: soft round kick, warm sub bass, light shakers and swung hi-hats. Jazzy Rhodes chords lead, with atmospheric pads and minimal analog plucks. {mood}. Warm, roomy and smooth with a clean low end. {extras}
+exclude=muddy bass, cheesy EDM leads, aggressive drops, snare rolls, harsh highs
+weirdness=30
+influence=70
+
+# House styles from 1988 to the late 1990s. drums, bass, harmony and effects get their own groups; verse and hook are sung when a voice sings and the user typed no words.
+# They go by sound and year: Suno may refuse the names of well-known artists.
+
+[genre] Acid house 1988
+group=Classic house
+mood=Hypnotic
+bpm=122
+key=E minor
+want=one squelching 303 line twisting over a bare drum machine groove
+instruments=drum machine, 303 bass line, cowbell, short stabs, thin pads
+drums=round solid kick on every beat | crisp closed hats in steady sixteenths | dry clap on two and four | cowbell and loose toms as fills
+bass=the 303 is the bass and the tune at once | sliding notes and hard accents | same pattern throughout, only the filter moves
+harmony=almost no chords | one short organ-like stab, off the beat | thin pad far behind
+effects=long echo on the 303 in the breakdown | rest of the mix dry | warehouse room around the claps
+mix=dry drums up front, 303 in the middle, tape warmth, few parts at a time
+energy=2/10 intro, 5/10 groove, 7/10 squelch, 3/10 breakdown, 9/10 peak, 2/10 outro
+verse=Can you feel it move / Deep inside the sound
+hook=Lose control / Let the acid roll
+section=Intro | drum machine alone | claps and cowbell join one by one | anticipating
+section=Groove | 303 line begins, filter almost closed | hats open up | locked in
+section=Squelch | filter opens slowly over 16 bars | notes slide into each other | rising
+section+=Strip | drums drop to kick and hats | 303 bubbles low | teasing
+section=Breakdown | kick drops out | 303 alone with long echoes | suspended
+section=Peak | full drums return | 303 wide open and screaming | wildest point
+section+=Roll | toms and claps change pattern | stabs answer the 303 | hypnotic
+section=Outro | 303 closes back down | drums run out alone | cooling
+style=Acid house 1988, {bpm} BPM, {key}, {voice}. Late 1980s warehouse party sound: round solid kick, crisp drum machine hats, dry claps and cowbell. A squelching liquid 303 line with sliding notes and slow filter sweeps carries the whole track, with short stabs around it. {mood}. Sparse and dry with tape warmth. {extras}
+exclude=modern EDM, supersaw leads, big-room drops, snare rolls, polished pop mix
+weirdness=40
+influence=75
+
+[genre] Chicago house 1988
+group=Classic house
+mood=Uplifting
+bpm=121
+key=A minor
+want=jacking drum machine groove under simple, heartfelt piano and strings
+instruments=drum machine, bouncing synth bass, rolling piano, synth strings, toms
+drums=punchy kick on every beat | loud clap on two and four | snare rolls every eight bars | toms and rimshots jack around the beat
+bass=synth bass jumping between octaves | short bouncing notes | leaves space for the kick
+harmony=rolling piano riff in the right hand | simple held string chords | same four chords all the way
+effects=short bright room on the claps | almost no reverb on kick and bass | crowd noise far back
+mix=raw and direct, loud claps, bass and kick up front, little reverb
+energy=3/10 intro, 6/10 groove, 8/10 piano, 4/10 breakdown, 9/10 peak, 3/10 outro
+verse=Jack your worries to the floor / Leave the outside at the door
+hook=This is our house / Everybody's welcome now
+section=Intro | drum machine alone | claps and snare fills build | eager
+section=Groove | bouncing bass enters | rimshots and toms jack the beat | driving
+section=Piano | rolling piano riff arrives | string chords underneath | lifting
+section+=Jack | piano leaves | drums and bass trade fills | playful
+section=Breakdown | strings and piano alone | claps keep time | hopeful
+section=Peak | full drums and bass return | piano at its boldest | euphoric
+section+=Work It | drum fills get busier | bass line varies | sweaty, joyful
+section=Outro | piano and strings leave | drum machine runs out | direct
+style=Chicago house 1988, {bpm} BPM, {key}, {voice}. Late 1980s drum machine house: punchy kick, loud claps, rattling snare fills and toms with a jacking feel. Bouncing octave synth bass, a rolling piano riff and simple synth strings give it heart. {mood}. Raw and direct with little reverb and analog warmth. {extras}
+exclude=modern EDM, supersaw leads, big-room drops, polished pop mix, trap drums
+weirdness=30
+influence=75
+
+[genre] Piano house 1990
+group=Piano and Italian house
+mood=Uplifting
+bpm=125
+key=E minor
+want=big stabbing piano chords over a pounding 909 groove, built like a long early 1990s 12-inch club mix
+instruments=909 drums, stabbing digital piano, organ pad, organ-style sub bass, crowd noise, filter sweeps
+drums=short pounding 909 kick | bright clap on two and four | steady closed hat, sizzling off-beat open hat | breakbeat tucked underneath | ride cymbal only at the drops
+bass=gritty organ-style sub | locked to the kick and ducking under it | slightly driven, always mono
+harmony=stabbing minor-seventh piano chords | constant off-beat rhythm | organ pad holds root and fifth | high strings only at the peak
+effects=small smoky room on the piano | echo on the last piano chord | crowd noise rises before each drop | filter sweeps between sections
+mix=raw and loud with analog warmth, dry drums up front, piano in the middle, mono sub, smoky room
+energy=2/10 intro, 6/10 groove, 4/10 breakdown, 9/10 drop, 4/10 second breakdown, 10/10 final drop, 2/10 outro
+verse=All week long I carried the rain / Tonight I hear you calling my name
+hook=Take me up, take me up tonight / I can see it in the morning light (Higher)
+section=Intro | 909 kick and clap with crowd noise | filtered piano teases the chords | anticipating
+section=Groove | open hats enter, bass builds | full piano groove locks to the kick | driving
+section=Verse | organ supports the piano | drums stay tight and dry | soulful
+section=Breakdown | drums stop | piano alone with a long reverb tail | snare roll climbs | spine-tingling
+section=Drop | kick, bass and piano slam back together | strings high above | hands in the air
+section+=Ride Out | piano thins to single stabs | breakbeat and bass push on | sweaty
+section=Second Breakdown | filter closes over everything | echoes and crowd noise build | tense, waiting
+section=Final Drop | stronger bass, ride cymbal opens | piano, organ and strings at full force | euphoric
+section=Outro | hats and bass leave | last piano chord echoes over the kick | glowing
+style=Piano house 1990, {bpm} BPM, {key}, {voice}. Early 1990s northern English club anthem: pounding 909 kick, tight claps, sizzling open hats and a breakbeat tucked underneath. Bright stabbing digital piano chords lead over gritty sub bass, full organ chords and high strings. {mood}. Raw, loud 12-inch mix with smoky room reverb. {extras}
+exclude=modern EDM, trance, dubstep, trap, big-room drops, jazzy house, disco house
+weirdness=45
+influence=80
+
+[genre] Italian piano house 1990
+group=Piano and Italian house
+mood=Happy
+bpm=122
+key=D major
+want=one loud, bright, hammered piano riff that leads the whole track, with every other sound kept behind it
+instruments=bright digital piano, 909 drums, bouncing organ bass, string pad, tambourine, hand claps
+drums=round 909 kick on every beat | loud layered hand claps on two and four | rolling tambourine | bright off-beat open hat | small snare fill every eight bars
+bass=bouncing organ bass | plays between the kicks | follows the piano chords
+harmony=hammered piano chords in a bouncing off-beat rhythm | the top notes make a tune people can hum | same four-bar riff all the way through | soft string pad far behind
+effects=short bright room on the piano | slightly gritty old sampler sound | crowd noise under the breakdown | one-beat stop before the full groove returns
+mix=piano loudest and in front, raw early sampler grit, round low end, dry claps
+energy=3/10 intro, 6/10 groove, 8/10 piano, 4/10 breakdown, 10/10 peak, 3/10 outro
+verse=From the harbour to the hill / No one here is standing still
+hook=Every city, every shore / Come together, dance some more (Come on)
+section=Intro | kick, claps and tambourine | piano riff starts early, alone on top | sunny
+section=Groove | organ bass bounces in under the piano | open hat lifts the beat | bouncing
+section=Piano | piano riff at full force | claps get louder | joyful
+section+=Street Party | piano drops to single stabs | claps and tambourine lead | playful
+section=Breakdown | drums stop | piano plays the riff alone, loud and close | hopeful
+section=Peak | everything returns after one beat of silence | piano hammers the riff an octave higher | hands in the air
+section+=Sing Along | piano riff goes round again | bass moves more | glowing
+section=Outro | piano plays its last stabs | claps and tambourine run out | smiling
+style=Italian piano house 1990, {bpm} BPM, {key}, {voice}. Classic Italo house led by a loud, bright digital piano: hammered off-beat chords and a catchy riff, up front from start to finish. Under it, a round 909 kick, big hand claps, rolling tambourine, open hats and a bouncing organ bass, with a soft string pad far behind. {mood}. Raw 1990 12-inch sound with early sampler grit. {extras}
+exclude=eurodance, trance, synth leads, synth arpeggios, supersaw, modern EDM, big-room drops, trap
+weirdness=30
+influence=80
+
+[genre] Piano rave and crossover anthems 1990
+group=Piano and Italian house
+mood=Uplifting
+bpm=124
+key=C minor
+want=huge hammered piano chords that hit like a hook, hands in the air from the first drop
+instruments=huge digital piano, 909 drums, sampled drum loop, punchy synth bass, string stabs, crowd noise
+drums=hard 909 kick on every beat | big clap and snare on two and four | dusty sampled drum loop shuffles on top | loud off-beat open hat | snare roll into each drop
+bass=punchy synth bass | short notes that copy the piano rhythm | drops out in the breakdown
+harmony=hammered piano chords, three hits then a gap | four chords going round without change | string stabs double the last hit
+effects=gritty early sampler sound | cut-up sampler stutters before the drop | crowd roars into the peak | dead stop, then piano alone
+mix=piano huge and loudest, kick right behind it, raw and loud, little reverb
+energy=5/10 intro, 7/10 groove, 9/10 drop, 3/10 breakdown, 10/10 peak, 4/10 outro
+verse=You came in when the lights were low / Now I'm never gonna let it go
+hook=Lift me, lift me higher / Heart on fire (Right now)
+section=Intro | kick and drum loop | piano hits from the first bars | bold
+section=Groove | bass copies the piano rhythm | clap and open hat come in | driving
+section=Drop | huge piano chords at full force | string stabs answer | hands in the air
+section+=Stutter | sampler stutters over the drum loop | bass and kick push on | playful
+section=Breakdown | dead stop | piano alone, loud and close | crowd noise grows
+section=Final Drop | snare roll, then everything slams back | piano, bass and strings hit together | overwhelming
+section+=Second Wave | same piano riff, harder drums | crowd noise underneath | sweaty
+section=Outro | strings and bass leave | last piano hits over the drum loop | triumphant
+style=Piano rave and crossover anthems 1990, {bpm} BPM, {key}, {voice}. Italo house for big clubs, led by huge hammered digital piano chords from start to finish. Hard 909 kick, big claps, a sampled drum loop and punchy synth bass follow the piano, with string stabs and sampler stutters. {mood}. Raw, loud 12-inch sound. {extras}
+exclude=eurodance, trance, synth leads, synth arpeggios, supersaw, modern EDM, trap
+weirdness=30
+influence=80
+
+[genre] Italian dream house 1991
+group=Piano and Italian house
+mood=Dreamy
+bpm=119
+key=D major
+want=watery pads and a flowing piano drifting over a warm, bouncing deep house groove at sunrise
+instruments=watery pads, flowing digital piano, bouncing warm bass, soft 909 drums, congas, bells, flute
+drums=soft round kick on every beat | light shaker | quiet clap with a long tail | congas rolling gently behind
+bass=warm rounded bass | short bouncing phrase that repeats | stays under the pads
+harmony=open piano chords that keep flowing | bells and flute share one short melody | wide pads never stop
+effects=long reverb on bells and flute | soft echoes from left to right | distant waves and birds at start and end
+mix=airy and spacious, soft drums, long reverb on pads, warm low end
+energy=1/10 intro, 4/10 groove, 6/10 melody, 2/10 breakdown, 7/10 return, 1/10 outro
+verse=Slowly the night turns to gold / Stay until the sea is awake
+hook=Dream with me / Into the blue
+section=Intro | watery pads fade in | soft percussion joins | dawn
+section=Groove | round kick and warm bass enter | piano chords begin to flow | relaxed
+section=Melody | twinkling bells and flute appear | pads widen | glowing
+section+=Drift | bass thins out | arpeggio sparkles far away | dreamy
+section=Breakdown | drums leave | piano and pads alone | weightless
+section=Return | groove comes back gently | flute and bells answer each other | blissful
+section+=Horizon | piano plays a freer phrase | shakers keep it moving | sunlit
+section=Outro | melody fades first | pads are the last sound | peaceful
+style=Italian dream house 1991, {bpm} BPM, {key}, {voice}. Early 1990s Italian deep house from the Adriatic coast at sunrise, Balearic and hypnotic: wide watery pads and flowing piano chords over a soft round kick, light congas and a warm bouncing bass. Twinkling bells and flute drift past. {mood}. Airy, warm 12-inch sound with long reverbs. {extras}
+exclude=eurodance, trance leads, supersaw, modern EDM, aggressive drops, snare rolls, harsh highs
+weirdness=35
+influence=75
+
+[genre] Dreamy, deep and Balearic Italo 1991
+group=Piano and Italian house
+mood=Dreamy
+bpm=118
+key=A minor
+want=a late-night deep groove with jazz-funk warmth, where moody pads and a rubbery bass do the talking
+instruments=moody pads, rubbery funk bass, warm electric piano, soft digital piano, saxophone, congas, crisp 909 drums
+drums=crisp but gentle 909 kick | dry rimshot and soft clap | swinging closed hats | congas roll between the beats
+bass=rubbery jazz-funk bass | short phrase with one slide | loops for the whole track
+harmony=dark pads hold two chords for a long time | warm electric piano plays jazzy fills | saxophone phrase floats in, then leaves | soft piano lifts the middle
+effects=long echo on the saxophone | slow filter on the pads | night air and distant waves | wide stereo haze
+mix=deep and warm, bass and pads in front, drums crisp and small, lots of space
+energy=2/10 intro, 4/10 groove, 6/10 centre, 2/10 breakdown, 7/10 return, 2/10 outro
+verse=Two shadows on the harbour wall / No one else awake at all
+hook=Stay until the morning / Stay with me
+section=Intro | pads and congas alone | distant waves | late at night
+section=Groove | rubbery bass and gentle kick enter | rimshot keeps time | moody
+section=Centre | electric piano fills open up | saxophone phrase floats over | warm
+section+=Night Drive | bass and congas alone | pads darken | tense
+section=Breakdown | drums leave | pads, soft piano and echoes | suspended
+section=Return | bass and drums slide back in | piano and saxophone answer each other | blissful
+section+=Open Water | pads grow wide | hats swing a little more | hypnotic
+section=Outro | saxophone echoes away | congas and waves are last | quiet
+style=Dreamy, deep and Balearic Italo 1991, {bpm} BPM, {key}, {voice}. Early 1990s Italian deep house for late nights by the sea: moody, slowly moving pads over a rubbery jazz-funk bass and crisp, gentle 909 drums with congas. Warm electric piano, soft piano chords and a lone echoing saxophone come and go. {mood}. Deep, warm and spacious with quiet late-night tension. {extras}
+exclude=eurodance, trance, synth leads, supersaw, modern EDM, big-room drops, snare rolls
+weirdness=35
+influence=75
+
+[genre] Deep house 1992
+group=Classic house
+mood=Soulful and chilled
+bpm=120
+key=C minor
+want=deep swinging drums under rich, jazzy late-night chords
+instruments=weighty kick, papery clap, round bass, organ chords, electric piano, analog strings, congas
+drums=deep weighty kick, tuned low | papery clap slightly ahead of the beat | loose swinging closed hats at different strengths | soft open hat between the beats
+bass=round melodic bass line | answers the organ chords | slides into the first beat of every fourth bar
+harmony=short minor-ninth organ chords, off the beat | bubbling electric piano fills | analog strings hold one long note above
+effects=dub echo on single organ chords | dark room around the clap | light tape hiss
+mix=thick low end, clap just ahead of the beat, dark rounded highs, slightly dusty
+energy=3/10 intro, 5/10 groove, 6/10 keys, 3/10 breakdown, 7/10 return, 2/10 outro
+verse=City sleeping, lights are low / I still know the way you go
+hook=Deeper in the night / Hold me in the groove
+section=Intro | kick and swinging hats | soft analog strings drift in | late night
+section=Groove | melodic bass and organ chords enter | papery clap leans forward | settled
+section=Keys | bubbling electric piano plays around the chords | congas join | soulful
+section+=Deeper | chords thin out | bass takes the melody | hypnotic
+section=Breakdown | drums drop out | strings and electric piano alone | tender
+section=Return | full swing comes back | organ and keys answer each other | warm peak
+section+=After Hours | keys play more freely | drums stay locked | smoky
+section=Outro | keys and bass leave | strings fade over the hats | calm
+style=Deep house 1992, {bpm} BPM, {key}, {voice}. Early 1990s American basement club sound: deep weighty kick, swinging hats and a papery clap just ahead of the beat. Round melodic bass, short warm organ chords, bubbling electric piano and soft analog strings. {mood}. Thick low end, rounded highs, slightly dusty. {extras}
+exclude=modern EDM, tropical sounds, big-room drops, supersaw leads, harsh highs
+weirdness=30
+influence=75
+
+[genre] Garage house 1992
+group=Classic house
+mood=Uplifting
+bpm=122
+key=F minor
+want=gospel warmth and a shuffling beat that makes people sing along
+instruments=shuffled drums, tambourine, bouncing organ bass, church organ, gospel piano, strings
+drums=warm rounded kick | big lo-fi clap on two and four with a long tail | heavily shuffled hats | tambourine lifts the peaks
+bass=bouncing organ bass | plays between the kicks | small run up into each new section
+harmony=churchy organ chords | gospel piano answers every second bar | strings climb into the peak
+effects=roomy plate on the claps | short echo at the end of phrases | hand claps in a small wooden hall
+mix=warm and slightly muddy, big clap, organ and piano in the middle, tape glue
+energy=3/10 intro, 6/10 groove, 7/10 praise, 4/10 breakdown, 9/10 peak, 3/10 outro
+verse=I was tired, I was low / Someone told me let it go
+hook=Joy comes in the morning / Sing it with me (Joy) (Joy)
+section=Intro | shuffled drums and tambourine | organ chords fade in | welcoming
+section=Groove | bouncing organ bass enters | big clap lands on two and four | swinging
+section=Praise | gospel piano phrases join | strings rise behind | lifting
+section+=Testify | piano and organ call and answer | drums stay simple | joyful
+section=Breakdown | kick drops out | churchy organ and claps alone | intimate
+section=Peak | full band feeling returns | strings at their highest | celebration
+section+=Vamp | one chord pattern goes round | piano plays more freely | rolling, happy
+section=Outro | strings and piano leave | organ bass and shuffle fade | warm
+style=Garage house 1992, {bpm} BPM, {key}, {voice}. Early 1990s New Jersey club soul: warm rounded kick, heavily shuffled hats, tambourine and a big lo-fi clap. Bouncing organ bass, churchy organ chords, gospel piano phrases and lush rising strings. {mood}. Warm tape sound, song-like and full of soul. {extras}
+exclude=modern EDM, 2-step drums, big-room drops, supersaw leads, harsh highs
+weirdness=30
+influence=75
+
+[genre] Progressive house 1992
+group=Classic house
+mood=Hypnotic
+bpm=124
+key=A minor
+want=long chugging journey with dub bass, congas and one bright piano moment
+instruments=solid kick, breakbeat, congas and bongos, two-note dub bass, one-note synth riff, bright piano, pads
+drums=solid steady kick | phased breakbeat rolling underneath | congas and bongos in a loop | crisp off-beat hat
+bass=two-note dub bass | deep and round with long gaps | the gaps are part of the groove
+harmony=chugging one-note synth riff | pads change one chord every sixteen bars | bright piano only in the middle of the track
+effects=long dub echoes on percussion | slow filter and phaser sweeps | reversed cymbals into new sections
+mix=deep dub low end, percussion spread wide, long echoes, slow changes
+energy=2/10 intro, 5/10 groove, 6/10 riff, 3/10 breakdown, 9/10 peak, 2/10 outro
+verse=Further than the road can go / Under every sky I know
+hook=Open up your mind / Leave it all behind
+section=Intro | congas and bongos roll | pads shift slowly behind | patient
+section=Groove | steady kick and dub bass enter | breakbeat rolls underneath | chugging
+section=Riff | one-note synth riff begins | filter moves bar by bar | hypnotic
+section+=Dub | riff dissolves into echoes | bass and percussion alone | deep
+section=Breakdown | drums fall away | bright piano break rings out | uplifting surprise
+section=Peak | kick and bass return | riff and piano together | strongest point
+section+=Journey | percussion changes pattern | pads open wider | travelling
+section=Outro | riff leaves | congas and dub echoes fade | resolved
+style=Progressive house 1992, {bpm} BPM, {key}, {voice}. Early 1990s British club journey: solid steady kick, rolling breakbeat, congas and bongos over a two-note dub bass. A chugging one-note synth riff evolves slowly, wide pads shift behind, and a short bright piano break lifts the middle. {mood}. Deep, spacious, long echoes. {extras}
+exclude=modern EDM, supersaw leads, big-room drops, snare rolls, festival lead synths
+weirdness=40
+influence=75
+
+[genre] Italian rave house 1993
+group=Piano and Italian house
+mood=Hypnotic
+bpm=126
+key=F minor
+want=one rolling, pulsing synth riff under stately strings, pulling everyone into a trance
+instruments=909 drums, pulsing synth riff, stately strings, rolling synth bass, rattling percussion, echo effects
+drums=hard driving 909 kick | sharp clap on two and four | fast rolling hats | rattling shakers and congas push the beat | snare roll into the peak
+bass=rolling synth bass in steady eighth notes | one note under each chord | locked to the riff
+harmony=pulsing analog synth riff that never stops | four grand minor chords going round | stately strings hold long notes above
+effects=long echo on the synth riff | filter opens slowly over sixteen bars | sudden silence before the peak | deep hall behind the strings
+mix=riff and kick up front, strings wide and high, tight low end, big dark hall
+energy=2/10 intro, 6/10 groove, 7/10 riff, 3/10 breakdown, 10/10 peak, 3/10 outro
+verse=Close your eyes and count to ten / Never be the same again
+hook=Let it in / Let it take control
+section=Intro | percussion rattles alone | riff pulses behind a closed filter | mysterious
+section=Groove | hard kick and rolling bass enter | hats race over the top | driving
+section=Riff | synth riff opens in full | four chords go round | hypnotic
+section+=Strings | stately strings rise over the riff | bass keeps rolling | grand
+section=Breakdown | drums stop | riff and strings alone in a deep hall | spellbound
+section=Peak | one beat of silence, then everything at once | strings at their highest | overwhelming
+section+=Stomp | strings drop out | kick, bass and riff pound on | relentless
+section=Outro | riff closes behind the filter | percussion runs out | echoing
+style=Italian rave house 1993, {bpm} BPM, {key}, {voice}. Early 1990s Italian big-club stomper between house and rave: hard driving 909 kick, sharp claps, racing hats and rattling percussion. One pulsing analog synth riff rolls through four grand minor chords over steady synth bass, with stately strings above. {mood}. Big dark hall, powerful and hypnotic. {extras}
+exclude=modern EDM, supersaw leads, big-room drops, jazzy chords, trap
+weirdness=35
+influence=80
+
+[genre] New York house 1993
+group=Classic house
+mood=Soulful and chilled
+bpm=124
+key=G minor
+want=tough swinging drums with live Latin percussion and jazzy keys
+instruments=tough kick, sampled snares, congas, timbales, funky bass, Rhodes, horn stabs
+drums=tough tight kick | crunchy sampled snare with loose swing | shuffled hats pushed late | live congas and timbales on top
+bass=loud funky bass line | syncopated around the kick | one busy fill every eight bars
+harmony=jazzy minor-ninth Rhodes chords | short sampled horn stabs answer | low analog pad underneath
+effects=crunchy sampler grain on the drums | chords thrown into dub echo | dry percussion close to the ear
+mix=drums and bass loud, crunchy 12-bit sampler texture, percussion wide, keys warm
+energy=3/10 intro, 6/10 groove, 7/10 Latin section, 4/10 breakdown, 9/10 peak, 3/10 outro
+verse=Heat is rising off the street / Every heart has found the beat
+hook=Work it out / Down in the deep (Work) (Work)
+section=Intro | crunchy drums and congas | horn stab teases | street-level
+section=Groove | loud funky bass enters | Rhodes chords settle in | swinging
+section=Latin | timbales and congas open up | horns punctuate | hot, moving
+section+=Dub | chords cut to echoes | drums and bass alone | tough
+section=Breakdown | kick drops out | Rhodes and congas talk to each other | smoky
+section=Peak | full drums return | horns, keys and percussion together | packed floor
+section+=Jam | Rhodes plays a loose solo | percussion gets busier | live feeling
+section=Outro | horns and keys leave | drums and congas run out | loose
+style=New York house 1993, {bpm} BPM, {key}, {voice}. Early 1990s New York underground club sound: tough tight kick, crunchy sampled snares with loose swing, live congas and timbales. Loud funky bass, jazzy Rhodes chords and short horn stabs. {mood}. Crunchy 12-bit sampler texture, drums and bass up front. {extras}
+exclude=modern EDM, supersaw leads, big-room drops, trance, polished pop mix
+weirdness=35
+influence=75
+
+[genre] Organ house 1993
+group=Classic house
+mood=Uplifting
+bpm=122
+key=C minor
+want=one unforgettable bouncing organ bass riff that carries the whole track
+instruments=909 drums, hollow organ bass, sine sub, string stabs, finger snaps, moody pad
+drums=punchy 909 kick | tight clap on two and four | swinging hats | skipping ghost snares | finger snaps
+bass=bright hollow organ bass riff | bounces off the beat | clean sine sub one octave below | same riff all the way, it is the hook
+harmony=sharp string stabs answer the riff | thin moody pad behind | minor key, two chords only
+effects=short tight reverb | echo on the last stab of a phrase | everything stops for one beat before the peak
+mix=organ bass up front, tight dry drums, clean mono sub, short reverb
+energy=3/10 intro, 7/10 riff, 7/10 stabs, 3/10 breakdown, 9/10 peak, 3/10 outro
+verse=Words are easy, words are cheap / Give me something I can keep
+hook=Make it real / Prove it to me now
+section=Intro | 909 drums and finger snaps | organ riff hinted once | teasing
+section=Riff | organ bass riff lands in full | hats swing around it | bouncing
+section=Stabs | string stabs answer the organ | moody pad underneath | confident
+section+=Dub | stabs chopped into a new rhythm | bass keeps bouncing | hypnotic
+section=Breakdown | drums stop | organ riff alone, then pads | suspended
+section=Peak | drums and sub slam back | organ and stabs at full force | euphoric
+section+=Switch | organ riff varies | ghost snares skip faster | playful
+section=Outro | stabs leave | organ riff and drums fade | satisfied
+style=Organ house 1993, {bpm} BPM, {key}, {voice}. Early 1990s club anthem built on one bouncing riff: bright hollow digital organ bass over a clean sine sub. Punchy 909 kick, swinging hats, skipping ghost snares and finger snaps, with sharp string stabs and a thin moody pad. {mood}. Tight, dry and catchy. {extras}
+exclude=modern EDM, future house, big-room drops, supersaw leads, muddy bass
+weirdness=30
+influence=80
+
+[genre] Tribal house 1994
+group=Classic house
+mood=Hypnotic
+bpm=126
+key=F minor
+want=layers of hand drums that build and build until the room moves as one
+instruments=deep kick, toms, congas, djembes, shakers, low bass pulse, dark synth stab
+drums=deep pounding kick | heavy rolling toms | congas and djembes in call and answer | shakers never stop | crisp off-beat hat
+bass=low rolling pulse on one note | sits under the kick | swells before each new drum
+harmony=almost no harmony | one short dark synth stab | low drone far behind
+effects=dark room on the hand drums | long echo on the stab | drums circle from left to right
+mix=percussion huge and wide, kick deep in the centre, dark room reverb
+energy=2/10 intro, 6/10 groove, 7/10 layers, 5/10 breakdown, 10/10 peak, 2/10 outro
+verse=Feet on the ground / Hands to the sky
+hook=Hear the drum / Let the drum speak
+section=Intro | djembes and shakers alone | toms roll in | ritual
+section=Groove | pounding kick and low pulse enter | congas lock in | driving
+section=Layers | a new hand drum joins every eight bars | dark stab flickers | building
+section+=Strip | kick alone with one shaker | tension in the space | waiting
+section=Breakdown | kick stops | toms and djembes thunder in the dark | intense
+section=Peak | every drum together | stab cuts through | strongest point
+section+=Trance | patterns shift against each other | bass pulse deepens | hypnotic
+section=Outro | drums leave one by one | shakers are the last sound | drained
+style=Tribal house 1994, {bpm} BPM, {key}, {voice}. Mid 1990s New York all-night club sound driven by drums: deep pounding kick, heavy rolling toms and layers of congas, djembes and shakers. A low rolling bass pulse and one short dark synth stab, almost no melody. {mood}. Huge wide percussion in a dark room. {extras}
+exclude=modern EDM, busy melodies, supersaw leads, pop chords, big-room drops
+weirdness=40
+influence=75
+
+[genre] Chicago disco house 1995
+group=Classic house
+mood=Happy
+bpm=127
+key=G minor
+want=tough drum machine beats jacking under a chopped disco loop
+instruments=hard kick, distorted claps, shuffling hats, chopped disco loop, funky bass, scratchy guitar
+drums=hard bouncing kick | distorted clap on two and four | shuffling hats | extra kick at the end of every second bar
+bass=funky live-sounding bass line | octave jumps | locked to the loop
+harmony=one chopped loop of disco strings and horns | cut into short slices and replayed | scratchy guitar between the slices
+effects=low-pass filter opens and closes on the loop | loop cuts out for one beat, then slams in | dusty vinyl edge
+mix=rough and loud, loop filtered in and out, drums pumping, dusty vinyl edge
+energy=3/10 intro, 6/10 groove, 8/10 loop, 3/10 breakdown, 10/10 peak, 3/10 outro
+verse=Friday night, the lights are low / Turn it up and let it go
+hook=Get down, get down / All night long
+section=Intro | bouncing kick and claps | loop buried under a filter | cheeky
+section=Groove | funky bass and guitar enter | loop opens halfway | jacking
+section=Loop | disco strings and horns burst through | hats shuffle harder | party
+section+=Track | loop cuts to one tiny slice | drums and claps only | tough
+section=Breakdown | filter closes to a murmur | kick drops out | holding back
+section=Peak | filter snaps open | whole loop with full drums | wildest point
+section+=Chop | loop cut into a new pattern | claps double up | playful
+section=Outro | loop sinks under the filter | drums run out | grinning
+style=Chicago disco house 1995, {bpm} BPM, {key}, {voice}. Mid 1990s Midwest party sound: hard bouncing kick, distorted claps and shuffling hats with a jacking feel. A chopped disco loop of strings and horns opens and closes through a filter over funky bass and scratchy guitar. {mood}. Rough, loud and pumping with a dusty edge. {extras}
+exclude=modern EDM, supersaw leads, big-room drops, polished pop mix, trance
+weirdness=35
+influence=75
+
+[genre] French filter house 1997
+group=Classic house
+mood=Happy
+bpm=124
+key=E minor
+want=one golden disco loop, filtered and pumping until it feels endless
+instruments=pumping kick, 909 hats and claps, live disco bass, funk guitar loop, electric piano, glossy strings
+drums=thick pumping kick | shuffled 909 closed hats | bright clap on two and four | open hat lifts every off-beat
+bass=round live disco bass line | walks up at the end of the loop | ducks with the kick
+harmony=one two-bar loop of funk guitar and electric piano | glossy strings join at the peak | the loop never changes, only its colour
+effects=slow low-pass filter sweeps on the whole loop | phaser swirl in the middle | everything pumps with the kick
+mix=strong pumping compression, loop glued to the drums, warm sampler grain
+energy=3/10 intro, 5/10 groove, 7/10 loop, 3/10 breakdown, 9/10 peak, 2/10 outro
+verse=Summer moving through the room / Closer than a melody
+hook=Round and round we go / I don't want to stop
+section=Intro | muffled loop behind a closed filter | kick pumps underneath | distant party
+section=Groove | bass and claps enter | filter opens a little | strutting
+section=Loop | guitar and electric piano loop in full | hats shimmer | sunny
+section+=Phase | phaser swirls through the loop | bass changes one note | hypnotic
+section=Breakdown | drums drop away | loop sinks underwater | longing
+section=Peak | filter opens wide with the kick | strings join on top | pure joy
+section+=Endless | loop keeps turning | small filter moves every eight bars | blissful
+section=Outro | filter closes slowly | kick and loop fade together | glowing
+style=French filter house 1997, {bpm} BPM, {key}, {voice}. Late 1990s Paris club sound: thick pumping kick, shuffled 909 hats and claps. One looped disco phrase of funk guitar, electric piano and glossy strings over a round live bass line, moving through slow filter sweeps and phaser. {mood}. Strong pumping compression, warm sampler grain. {extras}
+exclude=modern EDM, electro house, supersaw leads, big-room drops, snare rolls
+weirdness=30
+influence=75
+
+[genre] Speed garage 1997
+group=Classic house
+mood=Dark and warm
+bpm=131
+key=F minor
+want=skipping four-on-the-floor drums and a huge warping bass drop
+instruments=bouncing kick, skipping snares, warping bass, organ stabs, sirens, rewinds, moody pads
+drums=tight bouncing kick on every beat | skipping snares between the beats | heavily shuffled hats | clipped wooden hits
+bass=huge warping Reese bass | held back until the drop | bends down at the end of each phrase | mono, with dub weight
+harmony=short minor organ stabs | thin moody pad in the breakdown | chords kept very short under the bass
+effects=tape-stop rewind before the drop | siren far away | dub echoes on stabs | short gap of silence, then the bass
+mix=bass huge and mono, drums crisp and dry, stabs short, dub echoes
+energy=3/10 intro, 5/10 groove, 4/10 build, 10/10 drop, 4/10 breakdown, 10/10 second drop, 3/10 outro
+verse=You came around at half past two / I had a feeling about you
+hook=Rewind it / One more time
+section=Intro | shuffled drums and organ stabs | siren in the distance | expectant
+section=Groove | kick bounces, light bass hints | snares skip around it | swinging
+section=Build | drums thin out | tension rises to a rewind | holding back
+section=Drop | warping bass lands with the full beat | stabs answer | heaviest point
+section+=Switch | bass line changes shape | drums skip harder | cheeky, rough
+section=Breakdown | beat stops | moody pads and dub echoes | suspended
+section=Second Drop | warping bass returns lower | sirens and stabs on top | wild
+section+=Roll | bass and drums alone | small edits every eight bars | rolling
+section=Outro | bass leaves | shuffled drums and echoes run out | cooling
+style=Speed garage 1997, {bpm} BPM, {key}, {voice}. Late 1990s London club sound: tight bouncing four-on-the-floor kick, shuffled hats and skipping snares. A huge warping Reese bass with dub weight drops under short organ stabs, sirens, rewinds and thin moody pads. {mood}. Mono bass, crisp dry drums, dub echoes. {extras}
+exclude=modern EDM, 2-step drums, dubstep wobble, big-room drops, supersaw leads
+weirdness=40
+influence=75
+
+[genre] Bleep techno 1990
+group=Techno
+mood=Hypnotic
+bpm=120
+key=C minor
+want=a huge, clean sub bass under tiny, perfectly tuned bleeps
+instruments=808 and 909 drums, deep sine sub bass, pure sine bleeps, short synth stabs, metallic percussion, dub echoes
+drums=dry 808 kick with a long low tail | crisp 909 hats in a tight electro pattern | sharp rimshots and claps | plenty of empty space between hits
+bass=enormous clean sine sub | slow, simple notes that leave gaps | felt in the chest more than heard
+harmony=three-note bleep melody that repeats | pure, dry test-tone sound | one minor synth stab answers it
+effects=short metallic echo on the bleeps | dub delay throws at the ends of bars | very little reverb on the drums
+mix=sub bass first, bleeps small and clear on top, dry and spacious
+energy=2/10 intro, 5/10 bleeps, 7/10 bass, 3/10 breakdown, 8/10 peak, 2/10 outro
+verse=Signal in the speaker stack / Send it out and send it back
+hook=Feel the frequency / Lower, lower, follow me
+section=Intro | dry drum machine alone | one bleep calls out | curious
+section=Bleeps | three-note bleep melody settles in | hats tighten | hypnotic
+section=Bass | giant sub drops in under the bleeps | drums stay sparse | physical
+section+=Stabs | minor synth stab answers the bleeps | rimshots shift | robotic
+section=Breakdown | drums cut out | bleeps echo over a long sub note | weightless
+section=Peak | drums and sub return together | bleeps double their pattern | locked in
+section+=Dub | bleeps fall away into echoes | bass and drums alone | deep
+section=Outro | sub leaves | drum machine runs down | mechanical
+style=Bleep techno 1990, {bpm} BPM, {key}, {voice}. Early UK warehouse sound from the north of England: dry 808 and 909 drums with an electro swing, an enormous clean sine sub bass and a tiny repeating three-note bleep melody. Short minor synth stabs and dub echoes. {mood}. Minimal, spacious and bass-heavy. {extras}
+exclude=modern EDM, supersaw leads, dubstep wobble, busy melodies, big-room drops
+weirdness=40
+influence=80
+
+[genre] Rave techno 1991
+group=Techno
+mood=Aggressive
+bpm=126
+key=F minor
+want=one giant, snarling rave synth riff that takes over the whole room
+instruments=909 drums, hoover synth, orchestral rave stabs, driving synth bass, sirens, noise sweeps
+drums=pounding 909 kick | hard clap on two and four | fast sixteenth hats | rapid snare rolls into every change
+bass=driving synth bass in eighth notes | doubles the riff one octave down | slightly overdriven
+harmony=huge detuned hoover riff that slides between notes | short minor rave stabs in the gaps | every chord short and hard
+effects=pitch bends on the hoover | siren in the breakdown | big warehouse reverb on the stabs
+mix=hoover and kick up front, hard and loud, stabs wide, solid low end
+energy=3/10 intro, 6/10 groove, 9/10 riff, 4/10 breakdown, 10/10 peak, 3/10 outro
+verse=Concrete walls and strobing light / No one leaves this place tonight
+hook=Louder, make it louder / Move to the power (Move)
+section=Intro | pounding kick and hats | siren far away | threatening
+section=Stabs | rave stabs cut in | synth bass starts to drive | tense
+section=Riff | hoover riff roars in | claps hit harder | explosive
+section+=Pressure | riff drops out | stabs and snare rolls trade places | wild
+section=Breakdown | kick stops | hoover slides slowly under a siren | dangerous
+section=Peak | full riff and drums slam back | stabs answer every bar | ferocious
+section+=Final Drop | riff moves up a step | hats at full speed | unstoppable
+section=Outro | hoover dies away | kick and hats pound on | exhausted
+style=Rave techno 1991, {bpm} BPM, {key}, {voice}. Early 1990s Belgian and European warehouse rave: pounding 909 kick, hard claps and fast hats under a huge detuned hoover riff that slides between notes. Short orchestral rave stabs, driving synth bass, sirens and snare rolls. {mood}. Loud, hard and simple. {extras}
+exclude=modern EDM, supersaw leads, dubstep, jazzy chords, soft pads
+weirdness=40
+influence=80
+
+[genre] Breakbeat hardcore 1992
+group=Rave, hardcore and breaks
+mood=Uplifting
+bpm=138
+key=A minor
+want=sped-up chopped breakbeats against rushing rave piano and stabs, packed with ideas
+instruments=chopped breakbeats, deep sub bass, rave piano, orchestral stabs, hoover synth, sped-up samples
+drums=sped-up funk breakbeat chopped into new patterns | second break layered on top | booming kick under the break | quick snare edits every eight bars
+bass=deep 808-style sub | bouncing pattern that follows the kick | drops out before each change
+harmony=rushing rave piano chords | minor stabs with a sudden switch to major | hoover line for the hardest parts
+effects=rewind and tape-stop moments | echo on the last stab | air horn once before the drop
+mix=breaks loud and crunchy, heavy sub, stabs bright, rough sampler sound
+energy=4/10 intro, 7/10 breaks, 9/10 drop, 5/10 piano breakdown, 10/10 second drop, 3/10 outro
+verse=Convoy down the motorway / Chasing night into the day
+hook=Take me up, take me higher now / Rush with me (Rush)
+section=Intro | filtered break and one ringing stab | sub rumbles underneath | expectant
+section=Breaks | chopped breakbeat bursts in | stabs answer the snares | racing
+section=Drop | sub and second break hit together | hoover line cuts through | wild
+section+=Switch | break flips to a new pattern | sampler hits and stabs trade places | playful
+section=Piano Breakdown | drums stop | rushing piano chords alone | euphoric
+section=Second Drop | piano and breaks crash together | sub at its heaviest | hands in the air
+section+=Rewind | short tape stop | first stab riff returns over harder breaks | chaotic
+section=Outro | piano and sub leave | break runs out into echo | breathless
+style=Breakbeat hardcore 1992, {bpm} BPM, {key}, {voice}. UK rave from the illegal party years: sped-up, chopped funk breakbeats over deep 808 sub bass, rushing rave piano, orchestral stabs and a hoover line. Sudden switches between dark and bright, with a drumless piano breakdown. {mood}. Crunchy early sampler sound. {extras}
+exclude=modern EDM, four-on-the-floor kick, dubstep, polished drum and bass, trap
+weirdness=50
+influence=80
+
+[genre] Piano rave 1992
+group=Rave, hardcore and breaks
+mood=Uplifting
+bpm=130
+key=A minor
+want=rushing, hammered rave piano over a pounding kick and a rolling breakbeat, built for thousands of raised hands
+instruments=hammered rave piano, 909 kick, rolling breakbeat, deep sub bass, rave synth stabs, crowd noise
+drums=pounding 909 kick on every beat | sped-up breakbeat rolls on top | loud off-beat open hat | snare roll before each drop
+bass=deep round sub | short bouncing notes under the piano | silent in the breakdown
+harmony=hammered rave piano chords, fast and off the beat | four-bar riff that keeps climbing | rough synth stabs answer the piano
+effects=rough early sampler sound | long echo on the last stab | whistles and crowd noise before the drop
+mix=piano and kick loudest, breakbeat crunchy, deep sub, big warehouse space
+energy=4/10 intro, 7/10 groove, 9/10 drop, 3/10 breakdown, 10/10 peak, 4/10 outro
+verse=Motorway lights and a map in my hand / Follow the bass to the edge of the land
+hook=Higher than the morning / Here we go (Here we go)
+section=Intro | kick and breakbeat | one piano chord echoes | expectant
+section=Groove | sub bass and stabs come in | piano riff starts quietly | driving
+section=Drop | piano riff at full force | breakbeat gets louder | hands in the air
+section+=Stabs | piano rests | synth stabs trade places with the breakbeat | rough
+section=Breakdown | drums stop | piano alone in a huge space | spine-tingling
+section=Final Drop | snare roll, then kick, breaks and piano together | whistles and crowd | overwhelming
+section+=Last Rush | piano riff climbs higher | open hats louder | breathless
+section=Outro | piano leaves | kick and breakbeat run out | glowing
+style=Piano rave 1992, {bpm} BPM, {key}, {voice}. Early 1990s northern English rave led by hammered, rushing rave piano chords. A pounding 909 kick and a rolling sped-up breakbeat drive it, with deep sub bass and rough synth stabs answering the piano. {mood}. Loud, crunchy early sampler sound in a huge warehouse. {extras}
+exclude=eurodance, trance, synth leads, supersaw, modern EDM, polished pop mix, trap
+weirdness=40
+influence=80
+
+[genre] Happy hardcore 1994
+group=Rave, hardcore and breaks
+mood=Happy
+bpm=160
+key=C major
+want=rushing piano and breakbeats at full speed, pure joy
+instruments=pounding kick, sped-up breakbeats, rave piano, bouncing bass, bright synth stabs, strings
+drums=fast pounding kick on every beat | chopped breakbeat rolling on top | hand claps in the build | long snare roll before the drop
+bass=bouncing off-beat bass | short notes between the kicks | simple root notes
+harmony=fast major piano chords | bright stabs copy the piano rhythm | high strings hold over the breakdown
+effects=hall reverb on the piano breakdown | rising sweep under the snare roll | quick echo on the stabs
+mix=piano and kick on top, crisp breaks, light bouncy low end
+energy=4/10 intro, 7/10 groove, 5/10 piano breakdown, 10/10 drop, 9/10 finale, 3/10 outro
+verse=Whistles, gloves and flashing light / All my friends are here tonight
+hook=Feel the sunshine in my heart / Never let the feeling part
+section=Intro | kick and breakbeat race in | bright stab teases the tune | excited
+section=Groove | bouncing bass joins | stabs play the rhythm | cheeky
+section=Piano Breakdown | drums stop | fast piano chords over high strings | overjoyed
+section=Drop | snare roll bursts into the full tune | kick, breaks and piano together | ecstatic
+section+=Bounce | piano rests | bass and stabs bounce over the breaks | playful
+section+=Second Piano | strings return above softer drums | piano tune changes | glowing
+section=Final Drop | everything at full speed | stabs double the piano | jumping
+section=Outro | piano leaves | breaks and kick run out | smiling
+style=Happy hardcore 1994, {bpm} BPM, {key}, {voice}. Mid 1990s UK rave at full speed: fast pounding kick with chopped breakbeats on top, bouncing off-beat bass, rushing major-key piano chords and bright synth stabs. A drumless piano breakdown and a long snare roll lead into the drop. {mood}. Bright and bouncy. {extras}
+exclude=modern EDM, dubstep, trap, distorted gabber kick, slow tempo
+weirdness=35
+influence=80
+
+[genre] Hard house 2000
+group=Rave, hardcore and breaks
+mood=Aggressive
+bpm=145
+key=G minor
+want=a bouncing off-beat bass and a sharp synth riff that never lets the floor rest
+instruments=hard 909 drums, off-beat bass, hoover stabs, acid line, sharp synth riff, snare rolls
+drums=hard, tight kick on every beat | loud open hat on every off-beat | clap on two and four | long snare rolls into the drops
+bass=bouncing off-beat bass | one or two notes only | rubbery and tight against the kick
+harmony=short minor synth riff | hoover stabs answer it | 303 acid line rises in the background
+effects=filter sweeps on the riff | noise risers | sudden one-bar stops
+mix=kick and bass tight together, riff sharp in the middle, bright hats
+energy=4/10 intro, 7/10 groove, 8/10 riff, 4/10 breakdown, 10/10 drop, 4/10 outro
+verse=Sunday morning, still not done / Shutters keeping out the sun
+hook=Pump it, don't stop it / Harder, faster, drop it
+section=Intro | hard kick and off-beat hats | filtered riff hints | impatient
+section=Bounce | off-beat bass drops in | claps lift the groove | cheeky
+section=Riff | synth riff cuts through | hoover stabs reply | driving
+section+=Acid | riff rests | 303 line climbs over the bounce | twisted
+section=Breakdown | kick stops | riff rises through a filter over a snare roll | nail-biting
+section=Drop | one-bar stop, then everything hits | riff at full strength | explosive
+section+=Second Drop | acid line and riff together | hats at their loudest | unstoppable
+section=Outro | riff leaves | kick, bass and hats run on | pumped
+style=Hard house 2000, {bpm} BPM, {key}, {voice}. UK and Italian hard club sound around the millennium: hard tight kick, loud off-beat open hats and a rubbery bouncing off-beat bass. A sharp minor synth riff, hoover stabs and a rising 303 acid line, with long snare rolls and sudden stops. {mood}. Tight, punchy and bright. {extras}
+exclude=modern big-room EDM, dubstep, trap, soft pads, jazzy chords
+weirdness=35
+influence=80
+
+[genre] Club trance 2000
+group=Trance
+mood=Uplifting
+bpm=137
+key=A minor
+want=one soaring lead melody that arrives after a long, patient breakdown
+instruments=punchy club drums, rolling off-beat bass, soaring synth lead, plucked arpeggio, wide strings, airy pads
+drums=punchy round kick | bright off-beat open hat | clap on two and four | ride cymbal joins only at the peak
+bass=rolling bass between the kicks | follows the chord changes | clean mono low end
+harmony=four-chord minor sequence that turns hopeful | plucked arpeggio runs through it | soaring lead plays the tune on top
+effects=long delay on the plucks | wide hall on the lead | slow filter opening through the breakdown
+mix=lead and kick clear, wide strings, clean low end, smooth highs
+energy=3/10 intro, 6/10 groove, 7/10 arpeggio, 3/10 long breakdown, 10/10 peak, 3/10 outro
+verse=Runway lights beneath the wing / Hear the whole horizon sing
+hook=Carry me beyond the blue / Every sunrise leads to you
+section=Intro | kick and hats for mixing in | a pluck sparkles behind a filter | expectant
+section=Groove | rolling bass locks in | pads widen | flowing
+section=Arpeggio | plucked arpeggio opens up | strings hint at the tune | hopeful
+section=Long Breakdown | drums stop | strings and lead tell the whole melody | moving
+section+=Build | arpeggio returns under a rising snare | filter opens bar by bar | yearning
+section=Peak | kick returns with the full melody | ride cymbal joins | euphoric
+section+=Second Peak | lead plays a higher answer | bass rolls harder | flying
+section=Outro | lead and strings leave | drums and bass for mixing out | content
+style=Club trance 2000, {bpm} BPM, {key}, {voice}. Millennium-era European and UK club trance: punchy kick, off-beat open hats and rolling bass under a plucked arpeggio and wide strings. A long drumless breakdown reveals one soaring synth melody, then the drums return at full height. {mood}. Wide, clean and emotional. {extras}
+exclude=modern big-room drops, dubstep, trap, hardstyle kick, harsh highs
+weirdness=30
+influence=80
+
+[genre] Progressive club 2001
+group=Trance
+mood=Hypnotic
+bpm=129
+key=D minor
+want=a deep, rolling bassline that slowly pulls in layer after layer
+instruments=deep club drums, tribal percussion, rolling analog bass, dark pads, filtered synth line, airy textures
+drums=deep padded kick | rolling congas and shakers | crisp off-beat hat | small percussion changes every eight bars
+bass=long rolling analog bassline | moves in sixteenth notes | filter opens a little at a time
+harmony=two dark minor chords | one filtered synth line that slowly unfolds | pads swell in and out
+effects=long delays that drift across the speakers | slow filter sweeps over thirty-two bars | deep reverb tails
+mix=bass and kick deep and round, percussion wide, synths behind them
+energy=2/10 intro, 5/10 groove, 6/10 layers, 3/10 breakdown, 8/10 peak, 2/10 outro
+verse=Four a.m. and nothing's clear / Something moving, drawing near
+hook=Go deeper now / Let the night surround you
+section=Intro | percussion and deep kick | long delays drift past | mysterious
+section=Groove | rolling bassline enters, half closed | shakers move the beat | patient
+section=Layers | filtered synth line joins | dark pads swell | absorbing
+section+=Tribal | synths step back | congas and bass take over | primal
+section=Breakdown | kick stops | pads and synth line drift in long echoes | suspended
+section=Peak | bassline opens fully | synth line at its brightest | spellbinding
+section+=Late Night | layers leave one by one | bass keeps rolling | trance-like
+section=Outro | bass closes down | percussion runs on | dissolving
+style=Progressive club 2001, {bpm} BPM, {key}, {voice}. Early 2000s UK progressive house for dark late-night rooms: deep padded kick, rolling congas and shakers, and a long sixteenth-note analog bassline that opens slowly. Dark pads, one filtered synth line and drifting delays build layer by layer. {mood}. Deep, wide and patient. {extras}
+exclude=modern EDM, supersaw leads, big-room drops, piano stabs, trap
+weirdness=35
+influence=75
+
+[genre] Club breaks 2002
+group=Rave, hardcore and breaks
+mood=Happy
+bpm=132
+key=E minor
+want=a fat, funky breakbeat and a filthy bassline with real swagger
+instruments=punchy breakbeat drums, fat analog bass, funk guitar chops, scratched samples, acid squelch, brass stabs
+drums=punchy syncopated breakbeat | heavy snare on two and four | funky ghost notes | drum fill or one-beat stop every eight bars
+bass=fat analog bassline | funky, bouncing rhythm with slides | growls louder at the drop
+harmony=one-chord funk groove | chopped guitar and brass stabs | acid squelch as a second hook
+effects=turntable scratches | filter sweeps over the whole groove | quick stutter edits before each drop
+mix=drums and bass loud and punchy, samples bright, big clean kick
+energy=4/10 intro, 7/10 groove, 9/10 drop, 4/10 breakdown, 10/10 second drop, 3/10 outro
+verse=Needle down and lights turned low / Everybody ready, go
+hook=Drop that funk, shake the ground / Bring it back around (Break)
+section=Intro | dry breakbeat for mixing in | a guitar chop teases | cocky
+section=Groove | bass bounces in, filtered | ghost notes add funk | strutting
+section=Drop | bassline opens up fat | brass stabs answer | rowdy
+section+=Scratch | scratches and guitar chops trade places | bass drops to one note | playful
+section=Breakdown | drums stop | acid squelch rises through a filter | teasing
+section=Second Drop | stutter edit, then full drums and bass | squelch and brass together | massive
+section+=Funk Break | drums and guitar alone | bass slides back in | loose
+section=Outro | bass leaves | breakbeat runs out | satisfied
+style=Club breaks 2002, {bpm} BPM, {key}, {voice}. Early 2000s UK nu skool breaks: punchy syncopated breakbeat with a heavy snare, a fat sliding analog bassline and funky ghost notes. Chopped funk guitar, brass stabs, turntable scratches and an acid squelch, with stutter edits before each drop. {mood}. Big, punchy club sound. {extras}
+exclude=four-on-the-floor kick, dubstep wobble, trap, big-room EDM, soft pads
+weirdness=40
+influence=80
+
+[genre] Darkside jungle
+group=Jungle and drum and bass
+keep=yes
+mood=Dark and tense
+bpm=166
+key=D minor
+want=hard, metallic chopped breaks and crushing sub bass in an empty, frightening space, few sounds and all of them menacing
+instruments=chopped Think and Amen breaks, crushing sine sub bass, distorted Reese bass, cold echoing arpeggio, horror film strings, hoover stabs
+drums=three layers of Think and Amen breaks, chopped and re-ordered in every bar | time-stretched until they sound metallic | hard cracking snares that drop in pitch | stuttering kicks | rushing ghost snares
+bass=huge, plain sub bass notes that shake the room | distorted Reese bass growls in the drops | sudden silences before it hits again
+harmony=one held horror string note | cold minor arpeggio climbs and falls in long echoes | clashing half-step stabs | the dread never resolves
+effects=reversed sounds sucked into the drops | slowed-down, pitched-down noises | black tunnel reverb on single hits | vinyl crackle
+mix=breaks hard and loudest, sub crushing and mono, gritty 12-bit sampler sound, wide empty space around the drums
+energy=3/10 intro, 7/10 first break, 9/10 drop, 3/10 breakdown, 10/10 second drop, 2/10 outro
+verse=Footsteps in the stairwell, no one there / Something in the wiring, static in the air
+hook=Lights out, lights out (Lights out) / Don't turn around now
+section=Intro | one horror string note in the dark | cold arpeggio echoes from far away | dread
+section=First Break | layered breaks smash in at full speed | the arpeggio keeps circling | hunted
+section=Drop | reversed sound, one beat of silence, then crushing sub bass | snares crack harder | brutal
+section+=Switch | breaks flip to a new chop pattern | hoover stabs scream over the snares | frantic
+section=Breakdown | drums stop | string note and arpeggio alone in a black tunnel | terrified
+section=Second Drop | breaks and distorted Reese bass slam back together | the hardest drums of the track | merciless
+section+=Last Run | bass changes shape | stuttering, rushing snares over the sub | relentless
+section=Outro | bass leaves | breaks fall apart, the arpeggio echoes away | cold
+style=Darkside jungle, {bpm} BPM, {key}, {voice}. Hard, menacing 1993 UK darkcore jungle led by fast chopped Think and Amen breaks, layered, re-ordered in every bar and time-stretched until metallic, with cracking pitched-down snares. Crushing sub and distorted Reese bass, horror strings, a cold echoing arpeggio, hoover stabs. {mood}. Sparse, bleak, gritty 12-bit sampler sound. {extras}
+exclude=trip-hop, downtempo, half-time beat, liquid drum and bass, lush pads, jazzy chords, bright melodies, four-on-the-floor kick, modern EDM, polished pop mix, electric guitar
+weirdness=50
+influence=85
+
+[genre] Tribal jungle 1993
+group=Jungle and drum and bass
+keep=yes
+mood=Dark and tense
+bpm=160
+key=G minor
+want=rolling hand percussion and chopped breaks locked into one unstoppable, tense groove
+instruments=chopped funk breakbeat, congas and bongos, rolling snare drum, deep sub bass, whirring blade-like synth, clashing strings, short horn stabs
+drums=chopped funk breakbeat, re-ordered every two bars | fast congas and bongos roll through every gap | snare rolls that flutter like rotor blades | tight dry hits
+bass=deep, rolling funk bassline | sound-system weight | drops out for one bar before each change
+harmony=clashing high string note | one short horn stab, far apart | very little melody
+effects=whirring, chopping synth pans from side to side | echo on single conga hits | sudden stops
+mix=percussion and breaks in front, heavy round sub, strings thin and distant, raw sampler sound
+energy=4/10 intro, 7/10 groove, 9/10 drop, 4/10 breakdown, 10/10 second drop, 3/10 outro
+verse=Drums across the rooftops, closing in tonight / Shadows moving faster than the searching light
+hook=Keep on running, keep on running (Running) / Hear the drums come down
+section=Intro | congas and bongos alone | the whirring synth circles closer | hunted
+section=Groove | chopped break locks in with the congas | snare rolls flutter | driving
+section=Drop | rolling bassline lands | percussion at full speed | fierce
+section+=Percussion | bass and strings stop | congas, bongos and breaks trade places | hypnotic
+section=Breakdown | drums thin out | clashing string note and the whirring synth | suspense
+section=Second Drop | long snare roll, then everything returns | horn stab cuts through | relentless
+section+=Roll Out | bassline moves more | break flips to a new pattern | sweating
+section=Outro | bass leaves | congas run on into echo | restless
+style=Tribal jungle 1993, {bpm} BPM, {key}, {voice}. Fast, tense UK jungle led by a chopped funk breakbeat with congas and bongos rolling through every gap, and snare rolls that flutter like rotor blades. Deep rolling sub bassline, a whirring synth, clashing high strings and short horn stabs. {mood}. Raw, dry sampler sound, percussion in front. {extras}
+exclude=trip-hop, downtempo, half-time beat, liquid drum and bass, lush pads, four-on-the-floor kick, tribal house, modern EDM, polished pop mix
+weirdness=45
+influence=80
+
+[genre] Amen jungle 1994
+group=Jungle and drum and bass
+keep=yes
+mood=Aggressive
+bpm=165
+key=F minor
+want=one Amen break as the lead instrument, sliced and re-ordered so that no two bars are the same
+instruments=chopped Amen break, second funk break, rolling 808 sub bass, short dark stabs, sparse eerie pad, sampler effects
+drums=Amen break sliced into single hits | re-ordered in every bar | snare rushes and stutters at the end of each phrase | crash cymbal rings out from the break | second break layered in the drops
+bass=rolling 808 sub bass | short slides between notes | rests that leave room for the snares
+harmony=two-note minor stab | thin eerie pad behind the drums | little else
+effects=break drops in pitch and climbs back | metallic time-stretched drum tails | quick echo on one snare | sudden one-beat stops
+mix=Amen break loudest and in front, crunchy 12-bit sampler sound, deep mono sub, everything else small
+energy=4/10 intro, 8/10 breaks, 9/10 drop, 3/10 breakdown, 10/10 second drop, 4/10 outro
+verse=Snares in the alley, sparks off the wall / Hold your ground now, feel the ceiling fall
+hook=Cut it up, cut it up (Cut it) / Let the drums talk
+section=Intro | filtered Amen break rolls in | one stab echoes | expectant
+section=Breaks | the break opens up at full speed | first snare rushes | urgent
+section=Drop | 808 sub bass rolls in | break re-ordered in every bar | ferocious
+section+=Drum Solo | bass and stabs stop | sliced break alone, stutters and pitch drops | wild
+section=Breakdown | drums stop | thin pad and one stab in the dark | suspended
+section=Second Drop | snare rush, then both breaks together | sub at its heaviest | relentless
+section+=Last Edits | fastest cuts of the track | one-beat stops, then straight back in | breathless
+section=Outro | bass leaves | break runs on alone, then stops dead | raw
+style=Amen jungle 1994, {bpm} BPM, {key}, {voice}. Fast, break-heavy UK jungle where a chopped Amen break is the lead instrument: sliced into single hits and re-ordered in every bar, with snare rushes, stutters, pitch drops and ringing cymbals. Rolling 808 sub bass answers it, with short dark stabs. {mood}. Crunchy 12-bit sampler sound, drums in front. {extras}
+exclude=trip-hop, downtempo, half-time beat, liquid drum and bass, four-on-the-floor kick, modern EDM, polished pop mix, lush pads
+weirdness=50
+influence=80
+
+[genre] Ragga jungle 1994
+group=Jungle and drum and bass
+keep=yes
+mood=Uplifting
+bpm=164
+key=G minor
+want=fast chopped breaks over a huge reggae bassline, pure sound-system energy
+instruments=chopped Amen breaks, huge reggae sub bass, off-beat reggae guitar, organ bubble, dub sirens, air horn
+drums=chopped Amen break rolls at full speed | cracking snares | quick re-ordered fills every four bars | rimshots and timbales answer the snares
+bass=huge, round reggae sub bassline | slides between notes | moves slowly under the fast drums | drops out before each change
+harmony=short off-beat reggae guitar chops | bubbling organ behind them | two minor chords going round
+effects=dub siren | air horn before the drop | rewind, then the drop again | long tape echo on single snares and guitar chops
+mix=breaks and sub loudest, raw dubplate sound, echoes wide, guitar small
+energy=4/10 intro, 7/10 breaks, 10/10 drop, 4/10 dub breakdown, 10/10 second drop, 3/10 outro
+verse=Speakers in the doorway, stacked up to the sky / Whole street moving when the bass rolls by
+hook=Wheel it up and come again (Come again) / Feel the pressure, feel the pressure rise
+section=Intro | off-beat guitar in tape echo | dub siren rises | expectant
+section=Breaks | chopped break bursts in | organ bubbles behind | lively
+section=Drop | air horn, then the huge reggae bassline lands | breaks at full speed | wild
+section+=Rewind | tape spins back | the drop crashes in again | cheeky
+section=Dub Breakdown | drums thin out to echoing rimshots | bassline and guitar alone | smoky
+section=Second Drop | snare fill, then breaks and bass together | sirens and horns | biggest moment
+section+=Roll Out | guitar rests | re-ordered breaks trade places with the bassline | rolling
+section=Outro | bass leaves | guitar chop fades in tape echo | warm
+style=Ragga jungle 1994, {bpm} BPM, {key}, {voice}. Fast London sound-system jungle led by chopped, rolling Amen breaks with cracking snares and quick fills. A huge reggae sub bassline slides underneath, with off-beat reggae guitar chops, organ, dub sirens, air horns and rewinds. {mood}. Raw, loud dubplate sound with tape echo. {extras}
+exclude=trip-hop, downtempo, half-time beat, liquid drum and bass, four-on-the-floor kick, modern dancehall, reggaeton, modern EDM, polished pop mix
+weirdness=45
+influence=80
+
+[genre] Piano jungle 1994
+group=Jungle and drum and bass
+keep=yes
+mood=Emotional
+bpm=160
+key=A minor
+want=rough, rolling Amen breaks against a real, soulful piano and moody strings, both as strong as each other
+instruments=chopped Amen break, warm deep sub bass, acoustic piano, moody strings, jazzy electric piano, light vinyl crackle
+drums=Amen break chopped and re-ordered in every bar | crisp, rough snares | quick rolls into each phrase | ride cymbal lifts the later sections
+bass=deep, warm sub bass | funky moving line | leaves room for the piano
+harmony=soulful minor-seventh piano chords | loose, played-by-hand piano phrases between the snares | long moody strings underneath
+effects=short echo on the last piano note | break filtered down and opened up again | light vinyl crackle
+mix=breaks and piano both in front, sub deep and warm, strings behind, rough sampler sound on the drums
+energy=3/10 intro, 7/10 breaks, 8/10 piano, 3/10 breakdown, 10/10 return, 3/10 outro
+verse=All the lights are fading but the feeling stays / Holding on to something through the longest days
+hook=Give me your love, give me your love (Your love) / Let it carry me home
+section=Intro | moody strings and a filtered break | first piano notes | longing
+section=Breaks | the Amen break bursts in at full speed | strings hold on behind it | rolling
+section=Main Section | piano plays its soulful chords over the breaks | sub bass moves underneath | heartfelt
+section+=Piano Solo | loose piano phrases answer the snares | strings rest | alive
+section=Breakdown | drums stop | piano and strings alone | tender
+section=Return | snare roll, then the hardest breaks yet | piano chords ring out on top | soaring
+section+=Roll Out | break flips to a new chop pattern | bass and drums lead, piano in short echoes | deep
+section=Outro | piano plays its last phrase | break runs on, then only strings | glowing
+style=Piano jungle 1994, {bpm} BPM, {key}, {voice}. Fast, soulful UK jungle led by a rough, rolling Amen break, chopped and re-ordered in every bar, against a real acoustic piano playing soulful minor-seventh chords and loose phrases. Warm deep sub bass with a funky line, moody strings behind. {mood}. Gritty sampler drums, piano clear and close. {extras}
+exclude=trip-hop, downtempo, half-time beat, liquid drum and bass, rave piano stabs, four-on-the-floor kick, modern EDM, polished pop mix
+weirdness=40
+influence=80
+
+[genre] Atmospheric jungle 1995
+group=Jungle and drum and bass
+keep=yes
+mood=Dreamy
+bpm=162
+key=E minor
+want=fast, busy, finely chopped breakbeats in front, with wide airy pads floating far behind them
+instruments=chopped Amen break, deep 808 sub bass, wide airy pads, jazzy electric piano, soft bells, distant nature sounds
+drums=Amen break chopped fine and re-ordered in every bar | rattling ghost snares | ride cymbal carries the flow | quick fills into each change
+bass=deep 808 sub bass | rolling, melodic notes | short rests that let the break speak
+harmony=wide minor-ninth pads that change every four bars | short jazzy electric piano phrases | distant bells
+effects=long reverb on the pads | dub echo on single snares | water and wind far in the background | light vinyl crackle
+mix=breaks crisp and in front, sub deep and round, pads wide but far behind
+energy=2/10 intro, 7/10 breaks, 8/10 flow, 3/10 breakdown, 9/10 return, 3/10 outro
+verse=Over water, over stone / Carried further out from home
+hook=Drift with me / Out where the sky meets the sea
+section=Intro | airy pads and distant water | a filtered break fades up | floating
+section=Breaks | the chopped break bursts in at full speed | pads fall back behind it | weightless
+section=Flow | rolling sub bass enters | electric piano answers the snares | immersed
+section+=Bells | soft bells circle the pads | ghost snares get busier | wondering
+section=Breakdown | drums stop | electric piano over the pads | still
+section=Return | break and sub crash back in | new chop pattern, pads at their widest | soaring
+section+=Deep Flow | piano rests | rolling bass trades places with the break | hypnotic
+section=Outro | bass leaves | break runs on, then pads and water remain | far away
+style=Atmospheric jungle 1995, {bpm} BPM, {key}, {voice}. Fast mid 1990s UK jungle led by a busy, finely chopped Amen break, re-ordered in every bar, with rattling ghost snares and quick fills. Deep rolling 808 sub bass, and far behind the drums wide airy minor-ninth pads, jazzy electric piano and bells. {mood}. Dusty sampler sound, drums in front. {extras}
+exclude=trip-hop, downtempo, half-time beat, liquid drum and bass, four-on-the-floor kick, modern EDM, rave stabs, dubstep, polished pop mix
+weirdness=40
+influence=80
+
+[genre] Liquid drum and bass
+group=Jungle and drum and bass
+mood=Wistful and hopeful
+bpm=172
+key=A minor
+want=warm rolling bass under breathing Rhodes chords
+instruments=kick round and soft, bass deep smooth sub, drums rolling breakbeat with ghost snares, lead breathing Rhodes chords, pads soft-focus, arpeggio small and filtered
+mix=warm and rounded, clean mono sub, smooth highs, break slightly behind the chords
+section=Intro | Rhodes chords alone | filtered break fades up underneath | intimate
+section=Groove | full break and sub bass enter | Rhodes settles into a repeating phrase | steady, rolling
+section+=Development | arpeggio joins | pads widen, hats open | lifting
+section=Breakdown | drums and bass drop out | Rhodes plays a new, sadder phrase | still, suspended
+section=Build | ghost snares and filtered break return | bass hints underneath | rising gently
+section=Drop | full break and bass back at once | arpeggio and Rhodes answer each other | warm peak
+section+=Second Drop | bass changes to a busier pattern | pads brighten slightly | highest energy
+section=Outro | bass leaves, then drums | last Rhodes chord fades | calm
+style=Liquid drum and bass, {bpm} BPM, {key}, {voice}. Loose human rolling breakbeat with ghost snares over a deep smooth sub bass. Breathing Rhodes chords carry the harmony, with soft-focus pads behind and a small filtered arpeggio for motion. {mood}. Dark analog warmth, clean mono low end, smooth highs. {extras}
+exclude=muddy bass, cheesy EDM leads, metallic percussion, harsh highs
+weirdness=35
+influence=70
+
+[genre] Melodic techno
+group=Techno
+mood=Emotional
+bpm=124
+key=F minor
+want=interlocking arpeggios over a deep rolling groove, emotional and dark
+instruments=kick deep and rounded, bass rolling and locked to the kick, drums crisp hats and organic percussion, lead dark evolving synth, arpeggios interlocking, pads wide and slow
+mix=rounded kick, controlled mono low end, wide synths, smooth highs
+section=Intro | slow pads and filtered percussion | kick and bass arrive early | patient
+section=Groove | full kick and rolling bass | first arpeggio begins | hypnotic
+section=Expansion | second arpeggio interlocks | wide chords open | rising
+section+=Lead | dark synth melody enters | filter opens slowly | emotional
+section=Breakdown | kick drops away | suspended chords and pads swell | cinematic
+section=Peak | kick returns with full bass | arpeggios and lead lock together | strongest point
+section+=Afterglow | lead simplifies | bass keeps rolling | hypnotic again
+section=Outro | arpeggios leave one by one | pads and percussion fade | resolved
+style=Melodic techno, {bpm} BPM, {key}, {voice}. Deep rounded kick locked to a rolling analog bass, crisp hats and organic percussion. Interlocking arpeggios evolve around a dark synth lead and wide slow pads, with a cinematic breakdown. {mood}. Warm analog tone, controlled mono low end, smooth highs. {extras}
+exclude=muddy bass, cheesy EDM leads, big-room snare rolls, harsh highs
+weirdness=35
+influence=75
+
+[genre] Hard techno
+group=Techno
+mood=Aggressive
+bpm=148
+key=F minor
+want=heavy driving kick and rumble that never lets go
+instruments=kick heavy with a tight tail, bass low rumble between the kicks, drums sharp hats and hammering claps, lead raw looping riff, percussion metallic hits, pads cold and distant
+mix=kick dominant, rumble in mono, gritty but clear
+section=Intro | kick and hats alone | rumble fades in | hard from the start
+section=Drive | claps and metallic hits join | rumble gets heavier | relentless
+section=Riff | raw looping riff enters | filter opens bar by bar | rising
+section+=Strip | riff cuts out | kick and hats only | focused
+section=Breakdown | kick stops | riff echoes over cold pads | tense
+section=Drop | kick and rumble slam back | riff at full force | hardest point
+section+=Second Drop | riff twists into a new pattern | extra percussion piles on | frenzied
+section=Outro | riff leaves | kick and hats run to the end | stripped
+style=Hard techno, {bpm} BPM, {key}, {voice}. Relentless heavy kick with a tight tail and low rumble between the beats, sharp hats and hammering claps. A raw looping riff twists over metallic percussion and cold distant pads. {mood}. Industrial warehouse feel, gritty but clear, kick dominant. {extras}
+exclude=cheesy EDM leads, pop melodies, soft drums, tropical sounds
+weirdness=40
+influence=75
+
+[genre] Acid techno
+group=Techno
+mood=Hypnotic
+bpm=136
+key=A minor
+want=liquid 303 line that keeps changing over a solid groove
+instruments=kick solid and analog, bass round and pulsing, drums crisp drum machine hats and claps, lead liquid 303 with long glides, pads dark and thin, second 303 answering the first
+mix=dry punchy drums, 303 in the middle, clean mono sub
+section=Intro | drum machine groove | 303 bubbles quietly underneath | teasing
+section=Groove | bass and claps enter | 303 pattern becomes clear | steady
+section=Squelch | filter opens on the 303 | longer glides | rising
+section+=Answer | second 303 enters | the two lines trade phrases | playful
+section=Breakdown | kick drops out | 303 alone in long echoes | suspended
+section=Peak | kick returns | 303 fully open and screaming | wildest point
+section+=Roll | drums change pattern | 303 drops low and dark | hypnotic
+section=Outro | 303 closes back down | drums run out | cooling
+style=Acid techno, {bpm} BPM, {key}, {voice}. Solid analog kick, round pulsing bass, crisp drum machine hats and claps. A liquid 303 line with long glides and slow filter sweeps leads the track, answered by a second 303 over thin dark pads. {mood}. Raw analog drive, dry punchy drums, clean mono sub. {extras}
+exclude=muddy bass, cheesy EDM leads, pop melodies, big-room snare rolls
+weirdness=45
+influence=70
+
+[genre] Psytrance
+group=Trance
+mood=Hypnotic
+bpm=140
+key=F minor
+want=fast rolling bass and a twisting lead that pulls you in
+instruments=kick tight and clean, bass fast rolling offbeat, drums crisp driving hats, lead twisting acid, pads deep and cosmic, effects squelching and organic
+mix=tight kick and bass, each in its own space, wide effects, clean top end
+section=Intro | cosmic pads and organic effects | kick and bass fade in | mysterious
+section=Roll | full kick and rolling bass | hats drive forward | locked in
+section=Twist | acid lead begins | squelching effects answer it | rising
+section+=Deeper | lead drops out | bass shifts note | hypnotic
+section=Breakdown | kick and bass stop | lead floats over pads | weightless
+section=Peak | kick and bass return at full power | lead twists faster | strongest point
+section+=Second Peak | new lead pattern | effects swirl around it | euphoric
+section=Outro | lead leaves | kick and bass roll out | fading
+style=Psytrance, {bpm} BPM, {key}, {voice}. Tight clean kick with fast rolling offbeat bass and crisp driving hats. A twisting acid lead weaves through squelching organic effects and deep cosmic pads, with a weightless breakdown. {mood}. Precise low end, wide moving effects, clean top end. {extras}
+exclude=muddy bass, cheesy EDM leads, big-room snare rolls, pop melodies
+weirdness=45
+influence=75
+
+[genre] Proto-trance
+group=Trance
+mood=Emotional
+bpm=133
+key=A minor
+want=one unforgettable hypnotic synth line, early 1990s feel
+instruments=kick steady and analog, bass simple pulsing, drums drum machine hats and claps, lead hypnotic repeating synth line, strings slow and dramatic, pads wide and dreamy
+drums=steady analog kick | crisp drum machine hats on the off-beat | light claps | very few fills, the groove never breaks
+bass=simple pulsing bass in eighth notes | stays on one note, then follows the strings | round and warm
+harmony=one short minor synth line that repeats and slowly changes colour | dramatic string chords every four bars | wide dreamy pads underneath
+effects=long echo on the synth line | filter opens slowly over many bars | deep reverb on the strings
+mix=early 1990s analog warmth, steady kick, wide strings
+energy=2/10 intro, 5/10 groove, 7/10 strings, 3/10 breakdown, 9/10 peak, 2/10 outro
+verse=Close to me, a distant light / Turning slowly through the night
+hook=Stay with me / Until the morning sets us free
+section=Intro | drum machine groove | the synth line appears, filtered | anticipating
+section=Groove | kick and pulsing bass | synth line opens up | hypnotic
+section=Strings | slow dramatic strings join | bass stays simple | emotional
+section+=Variation | synth line shifts higher | claps push forward | lifting
+section=Breakdown | drums stop | strings and synth line alone | spellbound
+section=Peak | drums return | synth line at its brightest | euphoric
+section+=Ride | groove runs on | layers swap in and out | trance-like
+section=Outro | strings leave | synth line closes down over the drums | fading
+style=Proto-trance, {bpm} BPM, {key}, {voice}. Early 1990s European rave feel: steady analog kick, simple pulsing bass, drum machine hats and claps. One hypnotic repeating synth line leads, with slow dramatic strings and wide dreamy pads. {mood}. Warm vintage analog tone, smooth and spacious. {extras}
+exclude=modern big-room drops, supersaw stacks, snare rolls, muddy bass, harsh highs
+weirdness=30
+influence=75
+
+[genre] Ambient
+group=Deep and chilled
+mood=Peaceful
+bpm=69
+key=C major
+want=slow breathing movement, nothing sudden
+instruments=pulse soft like a heartbeat, bass warm sustained sub, lead felt piano, pads endless and evolving, textures distant ocean and air
+mix=soft and wide, gentle low end, long reverbs
+section=Opening | pads fade in from nothing | soft pulse begins | still
+section=Settling | warm sub joins | felt piano plays single notes | safe
+section=Drifting | piano phrase slowly forms | pads change colour | floating
+section+=Deeper | piano leaves | sub and pads breathe together | weightless
+section=Centre | all layers together, gently | piano returns higher | glowing
+section+=Widening | ocean and air textures spread out | pulse slows | vast
+section=Return | piano repeats its first notes | sub fades | peaceful
+section=Closing | pads thin out | the pulse is the last sound | silent
+style=Ambient, {bpm} BPM, {key}, {voice}. Slow breathing movement with a soft heartbeat pulse, warm sustained sub and endless evolving pads. Felt piano plays sparse gentle phrases over distant ocean and air textures. {mood}. Soft, wide and deep with long reverbs. {extras}
+exclude=drum fills, hard drums, sudden drops, cheesy EDM leads, harsh highs
+weirdness=40
+influence=65
+
+# keys: the ones that suit the feeling best, best first, each with a word on why.
+
+[mood] Hypnotic
+keys=G minor: deep and steady; F minor: deepest bass; A minor: lighter
+lyrics=hypnotic, trance-like, focused
+style=Hypnotic, trance-like mood
+
+[mood] Happy
+keys=G major: bright; D major: sunny; C major: simple and open
+lyrics=happy, carefree, sunny, bright chords
+style=Happy, carefree, sunny mood with bright chords
+swap=cold and distant>warm and distant; cold distant>warm distant; cold>warm; in the dark>in the air; dark>bright; eerie>airy; raw and gritty>lively and clear; raw and tense>lively and bouncy; raw>lively; gritty but clear>warm and clear; gritty and dusty>lively and warm; gritty>warm; growling>bouncing; growl>bounce; menacing>playful; tense>excited; uneasy>curious; frantic>busy; frenzied>joyful; relentless>driving; hammering>snapping; metallic>bright; industrial warehouse feel>summer party feel; UK underground energy>UK party energy; sadder>happier; emotional>joyful; dramatic>uplifting; suspended>floating; squelching>bubbling; hardest>fullest; screaming>singing; rumble gets heavier>rumble opens up; heavy>bouncy; mysterious>curious; empty>open; hang>float
+drop=aggressive drops
+
+[mood] Uplifting
+keys=A major: glowing; E major: bold; A minor: builds, then lifts
+lyrics=uplifting, bright-hearted, euphoric
+style=Uplifting, euphoric mood
+swap=cold and distant>warm and distant; cold distant>warm distant; cold>warm; in the dark>in the air; dark>bright; eerie>airy; raw and gritty>lively and clear; raw and tense>lively and bouncy; raw>lively; gritty but clear>warm and clear; gritty and dusty>lively and warm; gritty>warm; growling>bouncing; growl>bounce; menacing>playful; tense>excited; uneasy>curious; frantic>busy; frenzied>joyful; relentless>driving; hammering>snapping; metallic>bright; industrial warehouse feel>festival feel; UK underground energy>UK party energy; sadder>happier; emotional>joyful; dramatic>soaring; suspended>floating; squelching>bubbling; hardest>fullest; screaming>singing; rumble gets heavier>rumble opens up; heavy>bouncy; mysterious>curious; empty>open; hang>float
+drop=aggressive drops
+
+[mood] Wistful and hopeful
+keys=A minor: wistful; D Dorian: sad but lifting; F major: warm
+lyrics=late-night, wistful but hopeful
+style=Late-night mood, wistful but hopeful
+
+[mood] Dreamy
+keys=F Lydian: floating; C Lydian: shimmering; D major: soft glow
+lyrics=dreamy, floating, weightless, shimmering chords
+style=Dreamy, floating, weightless mood with shimmering chords
+swap=heavy>soft; hammering>light; relentless>steady; pounding>gentle; raw>warm; sharp>soft; growling>warm; growl>tone; menacing>mellow; frantic>flowing; frenzied>flowing; hard from the start>easy from the start; hardest>fullest; hard>gentle; never lets go>carries you along; industrial warehouse feel>wide open feel; gritty but clear>soft and clear; raw and gritty>warm and soft; gritty>soft; dominant>soft; rumble gets heavier>rumble gets deeper; tense>calm; uneasy>quiet; cold and distant>warm and distant; cold distant>warm distant; cold>quiet; eerie>airy; screaming>singing; wildest>fullest; driving>flowing; twisting>winding; slam back>glide back; slams back>glides back; full force>full glow; snapping>light; tight punchy>soft round; tight and punchy>soft and round; in the dark>in the air; dark analog warmth>soft analog warmth; dark>warm; metallic>wooden; squelching>bubbling; piles on>joins in; busier>fuller; punchy>soft; menace>glow; underground energy>underground feel
+drop=soft drums
+
+[mood] Peaceful
+keys=C major: open; F major: warm; G major: light
+lyrics=peaceful, safe, dreamlike
+style=Peaceful, dreamlike mood
+swap=heavy>soft; hammering>light; relentless>steady; pounding>gentle; raw>warm; sharp>soft; growling>warm; growl>tone; menacing>mellow; frantic>flowing; frenzied>flowing; hard from the start>easy from the start; hardest>fullest; hard>gentle; never lets go>carries you along; industrial warehouse feel>wide open feel; gritty but clear>soft and clear; raw and gritty>warm and soft; gritty>soft; dominant>soft; rumble gets heavier>rumble gets deeper; tense>calm; uneasy>quiet; cold and distant>warm and distant; cold distant>warm distant; cold>quiet; eerie>airy; screaming>singing; wildest>fullest; driving>flowing; twisting>winding; slam back>glide back; slams back>glides back; full force>full glow; snapping>light; tight punchy>soft round; tight and punchy>soft and round; in the dark>in the air; dark analog warmth>soft analog warmth; dark>warm; metallic>wooden; squelching>bubbling; piles on>joins in; busier>fuller; punchy>soft; menace>glow; underground energy>underground feel
+drop=soft drums
+
+[mood] Soulful and chilled
+keys=D Dorian: smooth and jazzy; A minor: mellow; C Dorian: deeper
+lyrics=soulful, relaxed, introspective
+style=Soulful, relaxed, introspective mood
+swap=heavy>soft; hammering>light; relentless>steady; pounding>gentle; raw>warm; sharp>soft; growling>warm; growl>tone; menacing>mellow; frantic>flowing; frenzied>flowing; hard from the start>easy from the start; hardest>fullest; hard>gentle; never lets go>carries you along; industrial warehouse feel>wide open feel; gritty but clear>soft and clear; raw and gritty>warm and soft; gritty>soft; dominant>soft; rumble gets heavier>rumble gets deeper; tense>calm; uneasy>quiet; cold and distant>warm and distant; cold distant>warm distant; cold>quiet; eerie>airy; screaming>singing; wildest>fullest; driving>flowing; twisting>winding; slam back>glide back; slams back>glides back; full force>full glow; snapping>light; tight punchy>soft round; tight and punchy>soft and round; in the dark>in the air; dark analog warmth>soft analog warmth; dark>warm; metallic>wooden; squelching>bubbling; piles on>joins in; busier>fuller; punchy>soft; menace>glow; underground energy>underground feel
+drop=soft drums
+
+[mood] Emotional
+keys=A minor: tender; F minor: deep; C minor: dramatic
+lyrics=emotional, bittersweet, cinematic
+style=Emotional, bittersweet mood
+
+[mood] Sad
+keys=D minor: aching; A minor: lonely; E minor: sombre
+lyrics=sad, lonely, heartbroken, aching chords
+style=Sad, lonely, heartbroken mood with aching chords
+swap=euphoric>aching; happy>wistful; playful>lonely; brightest>most aching; brighten>ache; lifting gently>aching gently; lifting>aching; relaxed>weary; warm peak>aching peak; glowing>fading; highest energy>deepest point; hard from the start>heavy from the start; hardest>heaviest; frantic>restless; frenzied>desperate; menacing>mournful; growling>moaning; growl>moan; raw looping>mournful looping; hammering>heavy; teasing>lonely; wildest>saddest; screaming>crying; dreamy>tearful; mysterious>lonely; jazzy>minor-key; safe>lonely; peaceful>tearful; relentless>aching
+drop=aggressive drops
+
+[mood] Depressed
+keys=C minor: heavy; Bb minor: very low; G minor: bleak
+lyrics=depressed, hopeless, heavy-hearted, slow falling chords
+style=Depressed, hopeless, heavy-hearted mood with slow falling chords
+swap=euphoric>numb; happy>hollow; playful>hollow; brightest>emptiest; brighten>fade; lifting gently>sinking slowly; lifting>sinking; relaxed>weary; warm peak>empty peak; glowing>fading; highest energy>lowest point; hard from the start>heavy from the start; hardest>heaviest; frantic>desperate; frenzied>desperate; menacing>mournful; growling>moaning; growl>moan; raw looping>mournful looping; hammering>heavy; teasing>hollow; wildest>lowest; screaming>wailing; dreamy>numb; mysterious>lonely; jazzy>minor-key; safe>alone; peaceful>empty; relentless>crushing; warm and round>cold and hollow; warm and rounded>cold and hollow; warmth>weight; warm>cold; rising gently>sinking slowly; rising>sinking; flowing>dragging; swinging>dragging; intimate>lonely; driving>dragging; strongest>heaviest; resolved>unresolved; soft-focus>grey; smooth and spacious>cold and empty; energy>weight
+drop=aggressive drops
+
+[mood] Dark and warm
+keys=F minor: deep bass; G minor: rounder; D minor: softer
+lyrics=dark, warm, enveloping
+style=Dark, warm and enveloping mood
+
+[mood] Dark and tense
+keys=F Phrygian: darkest; E Phrygian: just as dark, lower; F minor: dark, deep bass; D minor: tense
+lyrics=dark, tense, uneasy
+style=Dark, tense mood
+swap=soft-focus>cold; soft round>tight dark; round and soft>tight and dark; soft and round>tight and dark; warm and round>dark and close; warm and rounded>dark and close; deep smooth>deep ominous; roomy and smooth>dark and hollow; breathing>ghostly; loose human>restless; relaxed>uneasy; flowing>creeping; jazzy>minor-key; atmospheric>eerie; dreamy>eerie; intimate>uneasy; warmth>grit; warm>dark; calm>cold; gently>slowly; gentle>cold; lifting>tightening; happy>restless; playful>taunting; peaceful>haunted; safe>uneasy; glowing>flickering; euphoric>menacing; soft>muted; sadder>darker
+drop=aggressive drops
+
+[mood] Aggressive
+keys=F minor: hard and deep; E Phrygian: menacing; F# minor: sharp
+lyrics=aggressive, intense, physical
+style=Aggressive, intense mood
+swap=soft-focus>cold; soft round>hard punchy; round and soft>hard and punchy; soft and round>hard and punchy; kick soft>kick hard; rounded kick>punchy kick; warm and round>raw and heavy; warm and rounded>raw and heavy; deep smooth>deep growling; smooth highs>crisp highs; roomy and smooth>raw and heavy; smooth>raw; breathing>distorted; loose human>tight driving; relaxed>relentless; swinging>pounding; flowing>driving; jazzy>stabbing; atmospheric>ominous; dreamy>menacing; intimate>tense; warmth>grit; warm>raw; calm>dark; gently>fiercely; gentle>fierce; lifting>surging; happy>wild; peaceful>restless; safe>uneasy; glowing>blazing; still>tense; sadder>darker; nothing sudden>always pushing; silent>dark; endless and evolving>dark and churning; soft>hard; sparse>jagged; steady>pounding
+drop=aggressive drops, hard drums, sudden drops
+
+[mood] Chaotic
+keys=F# Phrygian: unstable; B Locrian: never settles; C# minor: restless
+lyrics=chaotic, unpredictable, frantic, clashing notes
+style=Chaotic, unpredictable, frantic mood with clashing notes
+swap=soft-focus>cold; soft round>hard punchy; round and soft>hard and punchy; soft and round>hard and punchy; kick soft>kick hard; rounded kick>punchy kick; warm and round>raw and heavy; warm and rounded>raw and heavy; deep smooth>deep growling; smooth highs>sharp highs; roomy and smooth>raw and heavy; smooth>jagged; breathing>distorted; loose human>tight driving; relaxed>restless; swinging>pounding; flowing>lurching; jazzy>stabbing; atmospheric>ominous; dreamy>feverish; intimate>tense; warmth>grit; warm>raw; calm>frantic; gently>wildly; gentle>wild; lifting>surging; happy>wild; peaceful>frantic; safe>unstable; glowing>blazing; still>shaking; sadder>darker; nothing sudden>always changing; silent>dark; endless and evolving>dark and churning; soft>hard; sparse>jagged; steady>erratic; simple>jagged; smooth and spacious>wild and crowded; hypnotic>unhinged; controlled>unstable; patient>restless; minimal>frantic; focused>unstable; resolved>unresolved; playful>manic; never lets go>keeps breaking apart; working together as one groove>crashing together; relentless>erratic; euphoric>feverish
+drop=aggressive drops, hard drums, sudden drops, drum fills, busy melodies
+
+[voice] Instrumental
+lyrics=
+style=instrumental
+exclude=vocals
+
+[voice] Whispered female
+lyrics=female, soft low register | whispered and breathy, very close | subtle delay, ambient reverb
+style=whispered, breathy female vocal
+exclude=
+
+[voice] Soulful female
+lyrics=female, rich warm voice | full emotional delivery, long held notes | bright plate reverb
+style=rich soulful female vocal
+exclude=
+
+[voice] Gospel diva
+lyrics=female, huge church-trained voice, chest voice to the very top | shouts of joy between the lines | three backing singers answer every hook line | big plate reverb
+style=huge church-trained female gospel diva
+verse=I asked for a change and it came with the rain / Washed every worry right out of my name / I had both hands empty, now look what I hold / A heart full of fire and a spirit of gold
+hook=Raise it up, raise it up (Raise it up) / Let the whole room feel it / Raise it up, raise it up (Raise it up) / Nobody's gonna steal it
+exclude=
+
+[voice] Commanding diva
+lyrics=female, strong low and middle range with attitude | short, firm phrases, right on the beat | long powerful notes at the ends of lines | dry and up front
+style=strong, commanding female house diva
+verse=Keep your diamonds, keep your car / I know exactly who you are / You talk all night but you move too slow / Step up now or let me go
+hook=Put it on the line (On the line) / Look me in the eye tonight / Put it on the line (On the line) / Or turn out the light
+exclude=
+
+[voice] Joyful diva
+lyrics=female, bright smooth voice with a smile in it | light and bouncing on the groove | happy ad-libs after the hook | stacked harmonies in the hook
+style=bright, joyful female house diva
+verse=Monday was grey and Tuesday was slow / Then you walked in with that golden glow / Now I'm dancing down the street in the middle of the day / Smiling at strangers along the way
+hook=I'm so happy to be found (To be found) / My feet don't even touch the ground / Sunshine all over this town (All over town) / Since you came around
+exclude=
+
+[voice] Husky diva
+lyrics=female, deep husky voice, throaty at the edges | starts low and controlled, lets go in the hook | bittersweet, strong and hurt at once | dark hall reverb
+style=husky, throaty female soul diva
+verse=There's a light on the hill and a gate open wide / I left my heart on the other side / The river runs cold but I know the way / I'll walk through the night till I reach the day
+hook=Carry me over (Carry me) / Over the water, over the pain / Carry me over (Carry me) / Till I can breathe again
+exclude=
+
+[voice] Fearless diva
+lyrics=female, clear edgy voice full of feeling | calm verse, soaring hook | every word easy to understand | doubled voice in the hook
+style=clear, fearless female house diva
+verse=They told me to kneel and I learned how to stand / I wrote my own name with my own right hand / There's a scar where the doubt used to be / Now the only one leading is me
+hook=I'm not afraid (Not afraid) / I'll rise from the mess I made / I'm not afraid (Not afraid) / Step out of the shade
+exclude=
+
+[voice] Cool talking diva
+lyrics=female, cool half-spoken delivery, slightly nasal | clipped words, no long notes, hardly any emotion | plays with the rhythm like a drum | dry and close
+style=cool, clipped female talk-singing
+verse=I got a red coat, silver shoes / Read the paper, skip the news / Take the last train, take my time / Never tell you what's on my mind
+hook=Tick tock, keep walking (Walking) / Click clack, no talking (No talking) / Tick tock, round the block / I don't ever stop
+exclude=
+
+[voice] Late-night diva
+lyrics=female, silky warm voice, close to the microphone | quick agile runs at the ends of lines | teasing, then full power in the hook | soft breathy backing voices
+style=silky female soul diva with agile runs
+verse=Turn the lamp down, leave the city outside / Tell me every secret you were trying to hide / Your hand in mine and the clock on the wall / I don't want morning to come at all
+hook=Slow down, stay right here (Right here) / Say it soft into my ear / Slow down, hold me near (Hold me near) / Let the world disappear
+exclude=
+
+[voice] Rave diva
+lyrics=female, soaring euphoric voice over loud drums | very long held notes, almost shouting for joy | wordless calls between the lines | big echo on the last word
+style=soaring, euphoric female rave diva
+verse=Whistles in the tunnel, headlights in the rain / Ten thousand heartbeats calling my name / Strangers hold my hands like they've known me for years / We're laughing and crying the same happy tears
+hook=Can you feel us rising (Rising) / Take my hand and hold on tight / We keep on rising (Rising) / Right into the light
+exclude=
+
+[voice] Deep male
+lyrics=male, deep warm low register | calm and unhurried | short dark reverb
+style=deep warm male vocal
+exclude=
+
+[voice] Spoken male
+lyrics=male, low calm speaking voice | dry, close, slow phrasing | dark echo on the last word of each line
+style=low calm male spoken word
+exclude=
+
+[voice] Ragga MC
+lyrics=male ragga MC, hyped Jamaican-style toasting | quick rhythmic phrases with gaps for the drums | gruff and joyful | tape echo on the last word
+style=hyped male ragga MC toasting
+verse=Sound system heavy, mek the whole yard shake / Bassline a roll and the window dem quake
+hook=Run the sound, run it (Run it) / Everybody jump when the bass drop in
+exclude=
+
+[voice] Wordless voices
+lyrics=Voice A soft female, airy held notes | Voice B warm male, low held notes | open sounds only, floating behind the music
+style=wordless airy female and warm male voices
+words=none
+exclude=
+
+[voice] Vocal chops
+chops=yes
+lyrics=short chopped female vocal fragments | rhythmic, played like an instrument | soft echo
+style=rhythmic chopped female vocal fragments
+words=none
+exclude=full verses
+
+[extra] Healing tones
+lyrics=432 Hz tuning | steady 528 Hz drone low in the mix
+style=steady low healing drone in 432 Hz tuning
+exclude=
+
+[extra] Binaural pulse
+lyrics=slow gentle pulsing between left and right | shifts from deep and slow to light and awake
+style=slow gentle left-right pulsing tones
+exclude=
+
+[extra] Heartbeat
+lyrics=soft heartbeat pulse underneath from start to end
+style=soft heartbeat pulse underneath
+exclude=
+
+[extra] Deep space layers
+lyrics=surface: fine airy textures | middle: warm moving layers | deep: low resonance | core: one pure steady tone
+style=immersive space with layers near, far and deep
+exclude=
+
+[extra] Acid line
+lyrics=subtle liquid 303 line spiralling through the track
+style=subtle liquid 303 line
+exclude=
+
+[extra] Rhodes
+lyrics=breathing Rhodes chords
+style=breathing Rhodes chords
+exclude=
+
+[extra] Strings
+lyrics=slow cinematic strings
+style=slow cinematic strings
+exclude=
+
+[extra] Saxophone
+lyrics=distant smoky saxophone
+style=distant smoky saxophone
+exclude=
+
+[extra] Tape-worn
+lyrics=tape-worn edges, soft hiss
+style=tape-worn lo-fi warmth with soft hiss
+exclude=
+
+[extra] Vinyl dust
+lyrics=dusty vinyl crackle, raw old-record feel
+style=dusty vinyl crackle
+exclude=
+
+[extra] Dub echoes
+lyrics=dark dub echoes trailing off
+style=dark dub echoes
+exclude=
+
+[extra] Smooth and clean
+lyrics=soft highs, gentle attacks
+style=smooth polished sound
+exclude=hiss, crackle, shimmer, sparkle, digital distortion
+
+[extra] Timings and mix notes
+times=yes
+lyrics=long transitions between sections | soft tape compression | gentle glue on the whole mix | slight lift in the upper mids | a little air on top | hats kept low | clean headroom, clear peaks | master near -13 LUFS, true peak -1 dB
+style=
+exclude=
+
+# Binaural versions. layers and space get their own groups; open, peak and close go in the first, fullest and last section. {half} is half the tempo.
+
+[binaural] None
+
+[binaural] Dark and deep
+layers=tuned to 432 Hz with a 528 Hz drone throughout | layer 1: 2 Hz delta | layer 2: 4 Hz theta | layer 3: 7.83 Hz Schumann | layer 4: 10 Hz alpha | layer 5: 12 Hz flow | layer 6: 14 Hz presence | layer 7: 18 Hz beta | layer 8: 22 Hz high beta | isochronic 8 Hz pulse | heartbeat at {half} BPM under the groove
+space=surface: fine shimmer that tingles on the skin | middle: slow dark movement | deep: low resonance felt in the bones | core: one pure steady tone | sound goes through the body, not just around it
+open=heartbeat begins at {half} BPM | binaural layers wake from the outside in
+peak=all eight binaural layers active | 8 Hz pulse at its clearest
+close=layers fade from the core outward, 22 Hz first, 2 Hz last | heartbeat alone at the end
+style=dark deep binaural pulses in eight layers, 432 Hz tuning, 528 Hz drone, 3D sound that moves through the body
+
+[binaural] Dark and simple
+layers=deep headphone sound | slow pulses moving between left and right | higher layers drift the opposite way | heartbeat at {half} BPM in the centre
+space=kick and bass stay in the centre | everything else circles slowly
+open=heartbeat alone
+peak=pulses gather and circle closer
+close=pulses drift apart | heartbeat alone at the end
+style=deep dark headphone sound, slow binaural pulses circling a centred bass
+
+[binaural] Uplifting
+layers=tuned to 432 Hz with a bright 528 Hz tone on top | layer 1: 8 Hz alpha, open and easy | layer 2: 10 Hz alpha | layer 3: 12 Hz flow | layer 4: 14 Hz presence | layer 5: 18 Hz beta, wide awake | layer 6: 40 Hz gamma sparkle | pulses climb as the song rises | light heartbeat at {half} BPM
+space=surface: bright shimmer circling the head | middle: chords that lift from low to high | deep: steady glowing pulse | everything opens upward and outward
+open=8 Hz pulse begins between the ears, bright and clear
+peak=all pulses together, 40 Hz sparkle on top | sound opens wide overhead
+close=pulses slow back down to 8 Hz | bright tone fades last
+style=bright uplifting binaural pulses climbing from alpha to gamma, shimmering 3D sound opening upward
+
+[binaural] Brain rot
+layers=pulses that never sit still, above a steady kick and bass | layer 1: 4 Hz theta jumps to 22 Hz beta without warning | layer 2: 30 Hz buzz flickers left and right | layer 3: 7 Hz wobble bends the pitch | layer 4: two detuned tones rub against each other | pulses stutter, glitch and restart | heartbeat at {half} BPM that skips
+space=surface: tiny glitches dart from ear to ear | middle: warped sounds spin too fast | deep: kick and bass hold it all together | core: one tone that keeps changing its mind | too much at once, on purpose
+open=one wobbling tone | glitches pile in
+peak=every pulse at once, spinning and overloaded
+close=everything glitches out | one wobbling tone is left
+style=glitchy overloaded binaural pulses jumping between the ears, warped hyperactive 3D sound over a steady low end
+drop=busy melodies
+
+[binaural] Calm and healing
+layers=tuned to 432 Hz | 528 Hz healing tone throughout | layer 1: 6 Hz theta | layer 2: 7.83 Hz Schumann | layer 3: 10 Hz alpha | pulses swell and fade like breathing | quiet heartbeat at {half} BPM
+space=surface: light airy texture | middle: slow waves from left to right | deep: round low hum | core: one pure steady tone | sound wraps around like a blanket
+open=528 Hz tone fades in | slow pulse begins between the ears
+peak=all layers breathing as one
+close=pulses slow down | 528 Hz tone is the last sound
+style=gentle healing binaural pulses breathing slowly, 432 Hz tuning, 528 Hz tone, 3D sound that wraps around
+
+[binaural] Dreamy and sleepy
+layers=tuned to 432 Hz | layer 1: 10 Hz alpha sinks to 6 Hz theta | layer 2: 4 Hz theta | layer 3: 2 Hz delta underneath | layer 4: 1 Hz, barely there | pulses get slower as the song goes on
+space=surface: faint shimmer, far away | middle: slow tides from left to right | deep: low hum like a distant sea | everything drifts slowly downward
+open=10 Hz pulse begins, hazy and distant
+peak=all layers drifting together, very slow
+close=2 Hz pulse alone | fades to nothing
+style=slow sleepy binaural pulses sinking from alpha to delta, hazy drifting 3D sound
+
+[binaural] Focus
+layers=layer 1: 14 Hz presence, steady | layer 2: 16 Hz beta | layer 3: 18 Hz beta | layer 4: 40 Hz gamma, thin and precise | pulses stay even from start to end | tight heartbeat at {half} BPM
+space=surface: fine ticking details, clearly placed | middle: kept clear | deep: one steady pulse in the centre | nothing sudden, nothing in the way
+open=14 Hz pulse locks in
+peak=all four pulses lined up, sharp and clear
+close=pulses drop out one by one | 14 Hz last
+style=steady precise binaural pulses in beta and gamma for focus, clear 3D placement
+
+# Arrangements. @first, @middle and @last are the genre's own sections. section+ is for songs of 5 minutes and up.
+
+[arrangement] Usual
+
+[arrangement] With a chorus
+style=repeating chorus with one clear hook
+section=@first
+section=Verse 1 | fewer parts, room to breathe | the story starts
+section=Chorus | every main part in | one short hook, easy to remember
+section=Verse 2 | back to fewer parts | one new detail
+section=Chorus | the same hook again | a little bigger
+section+=Break | the hook on its own
+section=Bridge | new chords | everything leads to the last chorus
+section=Final Chorus | the same hook | fullest point of the song
+section=@last
+
+[arrangement] DJ mix
+style=extended club mix with a long rhythm-only intro and outro
+section=Mix In | 32 bars of rhythm alone, easy to mix in | one part joins every 8 bars
+section=@middle
+section=Mix Out | parts leave one by one until 32 bars of rhythm alone, easy to mix out
+</script>
+<script id="core">
+// Writes the prompt. It does the same as src/Prompt.cs in the Windows app, and test/test.py checks that both write the same text.
+function PromptBook(options, mine) {
+  const parse = text => {
+    const found = [];
+    for (const raw of text.split('\n')) {
+      const line = raw.trim();
+      if (!line || line[0] === '#') continue;
+      const m = /^\[(family|genre|mood|voice|extra|binaural|arrangement)\]\s*(.+)$/.exec(line);
+      if (m) { found.push({ kind: m[1], name: m[2], lines: [] }); continue; }
+      const i = line.indexOf('=');
+      found[found.length - 1].lines.push([line.slice(0, i).trim(), line.slice(i + 1).trim()]);
+    }
+    return found;
+  };
+  const builtIn = parse(options);
+  // The usual one first. Max Mode makes a song more consistent and costs more.
+  const models = ['v6.1', 'v6.1-wild', 'v6.1 Max', 'v6.1-wild Max'];
+  const get = (e, key) => (e.lines.find(l => l[0] === key) || [0, ''])[1];
+  const all = () => builtIn.concat(mine.map(full));
+  const find = (kind, name) => all().find(e => e.kind === kind && e.name === name) || { kind, name: '', lines: [] };
+  const names = kind => all().filter(e => e.kind === kind).map(e => e.name);
+  const cap = s => s && s[0].toUpperCase() + s.slice(1);
+  const split = (s, at) => s.split(at).map(x => x.trim()).filter(x => x);
+  const brackets = (s, at) => split(s, at).map(x => '[' + cap(x) + ']');
+  const hasVoices = s => /\b(vocals?|voices?|choirs?|sung|sing(ing|ers?)?|rap(per|ping|s)?|spoken|speech|speaking|chants?|chanting|whisper(s|ed|ing)?)\b/i.test(s);
+  const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+  function full(o) {
+    const lines = [], add = (...l) => lines.push(l);
+    if (o.kind === 'genre') {
+      const s = split(o.words, ','), first = s[0], second = s[1] || 'the rhythm', third = s[2] || 'a new layer';
+      add('bpm', String(+o.bpm)); add('key', o.key || 'A minor'); add('mood', o.mood);
+      add('want', s.slice(0, 2).join(s.length > 2 ? ', ' : ' and ') + (s.length > 2 ? ' and ' + third : '') + ' working together as one groove');
+      add('instruments', o.words);
+      add('mix', 'clear low end, every part in its own space, wide and balanced');
+      add('section', 'Intro | ' + first + ' on its own | hints of the other parts');
+      add('section', 'Groove | ' + second + ' joins ' + first + ' | the main pattern settles in');
+      add('section', 'Development | ' + third + ' comes in | small changes every eight bars');
+      add('section+', 'Breakdown | the rhythm thins out | ' + s[s.length - 1] + ' up front');
+      add('section', 'Build | parts return one at a time | energy keeps rising');
+      add('section', 'Main Section | every part playing | fullest point of the track');
+      add('section+', 'Variation | ' + first + ' changes its pattern | the full groove returns');
+      add('section', 'Outro | parts leave one at a time | ' + first + ' alone at the end');
+      add('style', o.name + ', {bpm} BPM, {key}, {voice}. ' + cap(o.words) + '. {mood}. Clear low end, every part in its own space. {extras}');
+      add('exclude', o.exclude); add('weirdness', '35'); add('influence', '70');
+    } else if (o.kind === 'mood') {
+      const like = builtIn.find(e => e.kind === 'mood' && e.name === o.like) || { lines: [] };
+      add('lyrics', o.words); add('style', cap(o.words) + (/\bmood$/i.test(o.words) ? '' : ' mood'));
+      add('keys', get(like, 'keys')); add('swap', get(like, 'swap')); add('drop', get(like, 'drop'));
+    } else if (o.kind === 'binaural') {
+      add('layers', o.words.split(', ').join(' | ')); add('peak', 'all binaural layers together');
+      add('style', o.words + (/binaural/i.test(o.words) ? '' : ', binaural 3D sound')); add('exclude', o.exclude);
+    } else {
+      add('lyrics', o.words.split(', ').join(' | '));
+      add('style', o.words + (o.kind === 'voice' && !hasVoices(o.words) ? ' vocal' : ''));
+      add('exclude', o.exclude);
+    }
+    return { kind: o.kind, name: o.name, own: true, lines };
+  }
+
+  // Takes out the signs that have a meaning in Suno's Lyrics box.
+  function clean(o) {
+    const list = t => (t || '').replace(/[\[\]{}|]+/g, ' ').split(/[,\n]/).map(p => p.replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '')).filter(p => p).join(', ');
+    const t = s => (s || '').trim();
+    return { kind: o.kind, name: t(o.name).replace(/[\[\]{}|,=\s]+/g, ' ').trim(), words: list(o.words), bpm: t(o.bpm), key: t(o.key), mood: t(o.mood), exclude: list(o.exclude), like: t(o.like) };
+  }
+
+  function wrong(o, before) {
+    if (!o.name) return 'Give it a name first.';
+    if (!o.words) return o.kind === 'genre' ? 'Type the sounds you want in it first.' : 'Describe it in a few words first.';
+    if (o.kind === 'genre' && !(/^\d+$/.test(o.bpm) && +o.bpm >= 20 && +o.bpm <= 300)) return 'Type a tempo between 20 and 300.';
+    if (builtIn.some(e => e.kind === o.kind && same(e.name, o.name)) || mine.some(x => x.kind === o.kind && x.name !== before && same(x.name, o.name))) return '"' + o.name + '" is already in the list. Give yours another name.';
+    return '';
+  }
+
+  // Changes a genre's words to fit a mood, all in one go, so that a new word isn't changed again.
+  function fitTo(text, mood) {
+    const swaps = {};
+    for (const s of get(mood, 'swap').split(';')) { const p = s.split('>'); if (p.length === 2) swaps[p[0].trim().toLowerCase()] = p[1].trim(); }
+    const keys = Object.keys(swaps).sort((a, b) => b.length - a.length);
+    if (!keys.length) return text;
+    text = text.replace(new RegExp('\\b(' + keys.join('|') + ')\\b', 'gi'), m => { const to = swaps[m.toLowerCase()]; return m[0] !== m[0].toLowerCase() ? cap(to) : to; });
+    return text.replace(/\b(\w+)(,| and)? \1\b/gi, '$1'); // "dark dark"
+  }
+
+  // Whether a voice sings words, and not only sounds.
+  const sings = name => { const v = find('voice', name); return get(v, 'lyrics') !== '' && get(v, 'words') !== 'none'; };
+
+  // Takes "no drums" and the like out of the user's own words. Those belong in Exclude: Suno may add what it only sees mentioned.
+  function wanted(own, not) {
+    const found = [];
+    for (const part of own.replace(/\r/g, '').split(/[,;\n]+|\.\s+|\s+(?:but|with|and)\s+(?=(?:no|without)\s)|\s+(?=without\s)/i)) {
+      const p = part.replace(/[\[\]\s]+/g, ' ').trim().replace(/[.,]+$/, ''); // a bracket would end a direction early
+      const m = /^(?:no|without|avoid|don['\u2019]t use|do not use) (?!more |less |longer |one |matter )(.+)$/i.exec(p);
+      if (m) not.push(...m[1].split(/ (?:and|or) (?:no )?/i).map(x => x.trim().toLowerCase()).filter(x => x)); else if (p) found.push(p);
+    }
+    return found.join(', ');
+  }
+
+  // The user's words for each section of a song with a chorus. Blocks can say what they are, as in "Chorus:". If none does, the second is the chorus.
+  function sungIn(blocks, names) {
+    const chorus = [], verse = [], bridge = [], plain = [], words = {};
+    for (const block of blocks) {
+      const m = /^\[?(chorus|hook|verse|bridge)( \d+)?\]?:?[ ]*\n\s*(\S[\s\S]*)$/i.exec(block), kind = m ? m[1].toLowerCase() : '';
+      (kind === 'chorus' || kind === 'hook' ? chorus : kind === 'bridge' ? bridge : kind === 'verse' ? verse : plain).push(m ? m[3] : block);
+    }
+    if (!chorus.length && plain.length && (plain.length > 1 || verse.length)) chorus.push(plain.splice(verse.length ? 0 : 1, 1)[0]);
+    else if (!chorus.length && plain.length === 1 && !bridge.length) chorus.push(plain.pop());
+    verse.push(...plain);
+    const places = names.map((n, i) => i).filter(i => names[i].endsWith('Chorus'));
+    if (chorus.length) places.forEach((at, i) => words[at] = i === places.length - 1 && chorus.length > places.length ? chorus.slice(i).join('\n\n') : chorus[Math.min(i, chorus.length - 1)]);
+    if (verse.length) words[names.indexOf('Verse 1')] = verse[0];
+    if (verse.length > 1) words[names.indexOf('Verse 2')] = verse[1];
+    bridge.push(...verse.slice(2));
+    if (bridge.length) words[names.indexOf('Bridge')] = bridge.join('\n\n');
+    return words;
+  }
+
+  function write(w) {
+    const genre = find('genre', w.genre), mood = find('mood', w.mood), voice = find('voice', w.voice), ears = find('binaural', w.binaural), plan = find('arrangement', w.arrangement);
+    const extras = w.extras.map(x => find('extra', x)).filter(x => x.name);
+    const bpm = w.bpm.trim() || get(genre, 'bpm'), key = w.key || get(genre, 'key');
+    const not = [], own = wanted(w.own, not);
+    const sung = get(voice, 'lyrics') !== '';
+    const half = String(Math.floor(((/^\d+$/.test(bpm) ? +bpm : +get(genre, 'bpm')) + 1) / 2)), pulses = part => brackets(get(ears, part).split('{half}').join(half), '|');
+    // Sounds that the user described can be voices themselves, such as chopped vocals.
+    const voices = !sung && (hasVoices(own) || genre.own && hasVoices(get(genre, 'instruments')) || extras.some(x => x.own && hasVoices(get(x, 'lyrics'))));
+    // The user's own words stay as they typed them, until they pick a mood other than the genre's own.
+    // So do the words of a genre with its own drums, bass and so on, which was written for its mood.
+    const deep = get(genre, 'drums') !== '', keep = get(genre, 'keep') !== '', fit = t => keep || (genre.own || deep) && w.mood === get(genre, 'mood') ? t : fitTo(t, mood);
+
+    // One short idea in a bracket, one bracket on a line, an empty line between groups.
+    const groups = [], group = (head, lines) => { if (lines.length) groups.push(['[' + head + ']', ...lines]); };
+    group('GLOBAL', ['[' + genre.name + ']', '[' + bpm + ' BPM]', '[' + key + ']', ...(get(mood, 'lyrics') ? ['[' + cap(get(mood, 'lyrics')) + ']'] : []),
+      sung ? '[With vocals]' : voices ? '[No lead singer]' : '[Completely instrumental]', '[Most important: ' + fit(get(genre, 'want')) + ']', ...(own ? ['[' + cap(own) + ']'] : []), ...(w.minutes <= 3 ? ['[Short version, straight to the point]'] : []), ...(get(genre, 'energy') && !get(plan, 'section') ? ['[Energy: ' + get(genre, 'energy') + ']'] : [])]);
+    group('INSTRUMENTS', brackets(fit(get(genre, 'instruments')), ','));
+    for (const part of ['drums', 'bass', 'harmony', 'effects']) group(part.toUpperCase(), brackets(fit(get(genre, part)), '|'));
+    group('EXTRAS', extras.flatMap(x => brackets(get(x, 'lyrics'), '|')));
+    group('BINAURAL LAYERS', pulses('layers'));
+    group('SPACE', pulses('space'));
+    group('MIX', brackets(fit(get(genre, 'mix')), ','));
+    group('VOCAL CHARACTER', [...brackets(get(voice, 'lyrics'), '|'), ...(get(voice, 'chops') && get(genre, 'hook') ? ['[Chop these words: ' + get(genre, 'hook').split(' / ').join(', ').replace(/[()]/g, '') + ']'] : [])]);
+
+    const verses = sings(w.voice) ? w.words.replace(/\r/g, '').split(/\n\s*\n/).map(v => v.trim()).filter(v => v) : [];
+    const linesOf = e => e.lines.filter(l => l[0] === 'section' || l[0] === 'section+' && w.minutes >= 5).map(l => l[1]);
+    const usual = linesOf(genre).map(l => l.split('|'));
+    const sections = get(plan, 'section') ? linesOf(plan).flatMap(l => l === '@first' ? usual.slice(0, 1) : l === '@last' ? usual.slice(-1) : l === '@middle' ? usual.slice(1, -1) : [l.split('|')]) : usual;
+    const fullest = Math.max(1, sections.findIndex(s => /^(Core|Drop|Peak|Return|Centre|Main Section|Final Chorus)$/.test(s[0].trim())));
+    if (w.minutes >= 7) sections.splice(fullest + 1, 0, ['Extended', 'the main idea carries on for longer', 'small changes every 16 bars']);
+    const heads = sections.map(s => s[0].trim());
+    // Without words of the user's own, a voice sings the genre's few lines.
+    const from = get(voice, 'hook') ? voice : genre, verse = get(from, 'verse').split(' / ').join('\n'), hook = get(from, 'hook').split(' / ').join('\n'), lines = hook !== '' && !verses.length && sings(w.voice);
+    let words = heads.includes('Final Chorus') ? sungIn(lines ? ['Verse:\n' + verse, 'Chorus:\n' + hook] : verses, heads) : null;
+    // Nobody sings in the first and last section or in a build-up. Verses beyond the last place all go there.
+    const places = heads.map((h, i) => i).filter(i => i > 0 && i < heads.length - 1 && heads[i] !== 'Build');
+    if (lines && !words) {
+      words = {};
+      const before = places.filter(i => i < fullest);
+      if (before.length) words[heads.includes('Verse') ? heads.indexOf('Verse') : before[Math.min(1, before.length - 1)]] = verse;
+      for (const i of places) if (i === fullest || heads[i] === 'Second Drop' || heads[i] === 'Final Drop') words[i] = hook;
+    }
+    // Where each section starts, to the nearest 5 seconds, for the extra that asks for it.
+    const clock = i => { const s = Math.floor(w.minutes * 60 * i / heads.length / 5) * 5; return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, timed = extras.some(x => get(x, 'times'));
+    sections.forEach((s, i) => {
+      group(s[0].trim(), [...(timed ? ['[' + clock(i) + ' to ' + clock(i + 1) + ']'] : []), ...s.slice(1, i === sections.length - 1 && get(ears, 'close') ? 2 : 10).flatMap(p => brackets(fit(p), '|')), ...(i === 0 ? pulses('open') : i === fullest ? pulses('peak') : i === sections.length - 1 ? pulses('close') : [])]);
+      if (words && words[i]) groups[groups.length - 1].push(words[i]);
+      const place = words ? -1 : places.indexOf(i);
+      if (place >= 0 && place < verses.length) groups[groups.length - 1].push(place === places.length - 1 ? verses.slice(place).join('\n\n') : verses[place]);
+    });
+    groups.push(['[End]']);
+    const lyrics = groups.map(g => g.join('\n')).join('\n\n');
+
+    const more = extras.map(x => get(x, 'style')).concat(get(ears, 'style'), get(plan, 'style'), own).filter(x => x).join(', ');
+    const fill = { bpm, key, mood: get(mood, 'style'), voice: voices ? 'no lead singer' : get(voice, 'style'), extras: more ? cap(more) + '.' : '' };
+    const style = (genre.name + fit(get(genre, 'style').slice(genre.name.length))).replace(/\{(\w+)\}/g, (m, k) => fill[k]).split(' .').join('').trim();
+
+    // Asking for a thing and ruling it out would confuse Suno.
+    const asked = (style + '\n' + lyrics.split('\n').filter(l => l[0] === '[').join('\n')).toLowerCase(), drop = split(get(mood, 'drop') + ',' + get(ears, 'drop'), ',');
+    const never = not.filter(x => !sung || !/^(vocals?|voices?|singing)$/.test(x));
+    const exclude = [...new Set([voices ? '' : get(voice, 'exclude'), ...never, get(genre, 'exclude'), ...extras.map(x => get(x, 'exclude')), get(ears, 'exclude')].flatMap(x => split(x, ',')))].filter(x => never.includes(x) || !drop.includes(x) && !asked.includes(x)).join(', ');
+    return { lyrics, style, exclude, settings: 'Model: ' + (models.includes(w.model) ? w.model : models[0]) + '\nVariety: 0\nWeirdness: ' + get(genre, 'weirdness') + '%\nStyle Influence: ' + get(genre, 'influence') + '%\nLength: ' + w.minutes + ':00 (Suno may come in shorter)' };
+  }
+
+  // Whether so many options are added that they can drown the genre.
+  const crowded = w => {
+    const genre = find('genre', w.genre), minor = k => /minor$/.test(k);
+    return w.extras.length + (w.binaural && w.binaural !== 'None' ? 1 : 0) + (w.arrangement && w.arrangement !== 'Usual' ? 1 : 0) + (get(find('voice', w.voice), 'chops') ? 1 : 0)
+      + (!genre.own && w.mood && w.mood !== get(genre, 'mood') ? 1 : 0) + (!genre.own && w.key && minor(w.key) !== minor(get(genre, 'key')) ? 1 : 0) >= 3;
+  };
+  // The Genre list's families, each with its colour and genres.
+  const families = () => builtIn.filter(e => e.kind === 'family').map(e => [e.name, get(e, 'colour')]).concat([['Your own', '#c3c8d1']]).map(([name, colour]) => ({ name, colour, genres: all().filter(g => g.kind === 'genre' && (g.own ? 'Your own' : get(g, 'group')) === name).map(g => g.name) })).filter(f => f.genres.length);
+  return { sings, models, families, crowded, keys: mood => get(find('mood', mood), 'keys').split(';').map(k => k.split(':').map(x => x.trim())).filter(k => k.length === 2), names, write, clean, wrong, ownWords: voice => get(find('voice', voice), 'hook') !== '', of: (genre, key) => { const v = get(find('genre', genre), key); return key === 'mood' && !find('mood', v).name ? names('mood')[0] : v; }, moods: builtIn.filter(e => e.kind === 'mood').map(e => e.name) };
+}
+</script>
+<script>
+{
+  const $ = id => document.getElementById(id), New = 'A new one', Any = 'None of these';
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const read = (k, or) => { try { return JSON.parse(localStorage.getItem('suno-prompts.' + k)) || or; } catch (e) { return or; } };
+  const keep = (k, v) => { try { localStorage.setItem('suno-prompts.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const Texts = ['lyrics', 'style', 'exclude'], Picks = ['genre', 'bpm', 'key', 'mood', 'voice', 'minutes', 'binaural', 'arrangement', 'model', 'title', 'own', 'words'];
+  const Keys = ['minor', 'major'].flatMap(m => 'A Bb B C C# D Eb E F F# G Ab'.split(' ').map(n => n + ' ' + m));
+  const Hints = {
+    genre: ['The sounds you want, with commas between them', 'For example: shuffled drums, warm wobbly bass, bright organ stabs'],
+    mood: ['How it should feel, in a few words', 'For example: late summer evening, warm and a little sad'],
+    voice: ['What the voice is like', 'For example: raspy female, close and quiet, long echo'],
+    extra: ['What it should sound like', 'For example: rain on a window, far away church bells'],
+    binaural: ['The pulses and how they move, with commas between them', 'For example: 10 Hz alpha pulse, slow circles around the head']
+  };
+  let mine = read('mine', []), saves = read('saves', []), extras = [], settings = '', edited = [], before = null, kind = '', lost = null;
+  let book = PromptBook($('options').textContent, mine);
+
+  const fillList = (id, items, more) => { const el = $(id), was = el.value, line = x => '<option>' + esc(x) + '</option>'; el.innerHTML = items.map(line).join('') + (more ? '<option value="+">+ Add your own...</option>' : ''); if (items.includes(was)) el.value = was; };
+  const lists = () => {
+    for (const k of ['genre', 'mood', 'voice', 'binaural']) fillList(k, book.names(k), true);
+    fillList('arrangement', book.names('arrangement')); fillList('model', book.models);
+    extras = extras.filter(x => book.names('extra').includes(x));
+    $('extras').innerHTML = book.names('extra').map(x => '<button type="button" aria-pressed="' + extras.includes(x) + '">' + esc(x) + '</button>').join('') + '<button type="button" class="add">+ Add your own</button>';
+  };
+  const say = (t, undo) => { $('note').textContent = t; $('undo').hidden = !undo; };
+  const wish = () => { const w = { extras }; for (const p of Picks) w[p] = $(p).value; w.minutes = +w.minutes; const b = w.bpm.trim(); if (!(/^\d+$/.test(b) && +b >= 20 && +b <= 300)) w.bpm = book.of(w.genre, 'bpm'); return w; };
+  const state = () => ({ ...wish(), bpm: $('bpm').value, texts: Texts.map(t => $(t).value), settings, edited });
+  const counts = () => {
+    $('genres').textContent = $('genre').value; $('genres').style.setProperty('--c', (book.families().find(f => f.genres.includes($('genre').value)) || { colour: 'transparent' }).colour);
+    for (const [id, most] of [['lyrics', 5000], ['style', 1000]]) { const n = $(id).value.length, el = $('n' + id); el.textContent = n.toLocaleString('en-GB') + ' of ' + most.toLocaleString('en-GB') + (n > most ? ', too long for Suno' : ''); el.className = n > most ? 'over' : ''; }
+    $('settings').textContent = settings.replace(/\n/g, ', ').replace(' (Suno may come in shorter)', '');
+    $('wordsname').textContent = $('voice').value === 'Instrumental' ? 'Words to sing (pick a voice first)' : !book.sings($('voice').value) ? 'Words to sing (this voice has no words)' : book.ownWords($('voice').value) ? 'Words to sing (empty: the voice\'s own)' : book.of($('genre').value, 'hook') ? 'Words to sing (empty: the style\'s own)' : 'Words to sing, empty line between verses';
+    $('many').textContent = book.crowded(wish()) ? 'That\'s many options for one song, so the genre may get lost. If it doesn\'t sound right, try fewer extras, or the feeling and key that the genre starts with.' : '';
+    for (const b of document.querySelectorAll('[data-fresh]')) b.hidden = !edited.includes(b.dataset.fresh);
+    keep('now', state());
+  };
+  // A box that the user changed by hand stays as it is, until they press Rewrite.
+  const write = () => {
+    const p = book.write(wish());
+    edited = edited.filter(t => $(t).value !== p[t]);
+    for (const t of Texts) if (!edited.includes(t)) $(t).value = p[t];
+    if (edited.length) say('Your own changes in ' + edited.map(t => t[0].toUpperCase() + t.slice(1)).join(' and ') + ' are kept. Press Rewrite there to write it new.');
+    settings = p.settings; counts();
+  };
+  // The key list has the ones that suit the feeling first.
+  const setKey = to => {
+    const best = book.keys($('mood').value), option = (k, why) => '<option value="' + esc(k) + '">' + esc(k + (why ? ', ' + why : '')) + '</option>';
+    const others = [...new Set([...Keys, to])].filter(k => k && !best.some(b => b[0] === k)).map(k => option(k)).join('');
+    $('key').innerHTML = best.length ? '<optgroup label="Best for ' + esc($('mood').value) + '">' + best.map(b => option(...b)).join('') + '</optgroup><optgroup label="All the others">' + others + '</optgroup>' : others;
+    $('key').value = to;
+  };
+  const takeGenre = () => { const of = k => book.of($('genre').value, k); $('bpm').value = of('bpm'); $('mood').value = of('mood'); setKey(of('key')); write(); };
+  // A feeling brings its best key, unless the one that was picked suits it too.
+  const takeMood = () => {
+    const best = book.keys($('mood').value), now = $('key').value, stay = !best.length || best.some(b => b[0] === now);
+    setKey(stay ? now : best[0][0]); write();
+    if (!stay) say('The key is now ' + best[0][0] + ', to suit ' + $('mood').value + '. You can pick another.' + (edited.length ? ' ' + $('note').textContent : ''));
+  };
+  const show = s => {
+    lists();
+    for (const p of Picks) if (p !== 'key' && s[p] != null) { const el = $(p); if (el.tagName !== 'SELECT' || [...el.options].some(o => o.value === String(s[p]))) el.value = s[p]; }
+    if (!s.binaural) $('binaural').value = 'None';
+    if (!s.arrangement) $('arrangement').value = 'Usual';
+    if (!s.model) $('model').value = book.models[0];
+    setKey(s.key || ''); extras = (s.extras || []).slice(); lists();
+    Texts.forEach((t, i) => $(t).value = s.texts[i]);
+    settings = s.settings; edited = Array.isArray(s.edited) ? s.edited.slice() : s.edited ? Texts.slice() : []; counts();
+  };
+
+  // The form for the user's own choices
+  const take = () => {
+    const o = mine.find(x => x.kind === kind && x.name === $('which').value), v = o || { name: '', words: '', bpm: '', exclude: '', like: '', key: $('key').value, mood: $('mood').value };
+    before = o ? o.name : null;
+    $('remove').hidden = !o; $('remove').textContent = 'Remove'; $('wrong').textContent = '';
+    $('oname').value = v.name; $('owords').value = v.words; $('obpm').value = v.bpm; $('oexclude').value = v.exclude; $('okey').value = v.key || 'A minor'; $('omood').value = v.mood; $('olike').value = v.like || Any;
+    if (!$('omood').value) $('omood').selectedIndex = 0;
+  };
+  const add = (k, picked) => {
+    kind = k;
+    const own = mine.filter(x => x.kind === k).map(x => x.name);
+    $('addname').textContent = 'Add your own ' + (k === 'mood' ? 'feeling' : k === 'binaural' ? 'binaural version' : k);
+    $('owordsname').textContent = Hints[k][0]; $('ohint').textContent = Hints[k][1];
+    for (const el of document.querySelectorAll('[data-for]')) el.hidden = !el.dataset.for.split(' ').includes(k);
+    $('whichbox').hidden = !own.length;
+    fillList('which', [New, ...own]); $('which').value = own.includes(picked) ? picked : New;
+    fillList('okey', [...new Set([...Keys, $('key').value, ...mine.map(x => x.key).filter(x => x)])]); fillList('omood', book.names('mood')); fillList('olike', [Any, ...book.moods]);
+    take(); $('adder').showModal(); $('oname').focus();
+  };
+  const changed = (made, gone) => {
+    keep('mine', mine); book = PromptBook($('options').textContent, mine);
+    if (kind === 'extra' && gone) extras = extras.map(x => x === gone ? made : x).filter(x => x);
+    lists();
+    if (made && kind !== 'extra') $(kind).value = made;
+    if (made && kind === 'extra' && !extras.includes(made)) { extras.push(made); lists(); }
+    kind === 'genre' ? takeGenre() : kind === 'mood' ? takeMood() : write();
+    say((made ? '"' + made + '" is in your list.' : 'Removed from your list.') + (edited.length ? ' Your own changes to the text are kept.' : ''));
+    $('adder').close();
+  };
+  $('which').onchange = take;
+  $('addform').onsubmit = e => {
+    e.preventDefault();
+    const g = kind === 'genre', o = book.clean({ kind, name: $('oname').value, words: $('owords').value, bpm: g ? $('obpm').value : '', key: g ? $('okey').value : '', mood: g ? $('omood').value : '', exclude: kind === 'mood' ? '' : $('oexclude').value, like: kind === 'mood' && $('olike').value !== Any ? $('olike').value : '' });
+    const why = book.wrong(o, before);
+    if (why) { $('wrong').textContent = why; return; }
+    const at = mine.findIndex(x => x.kind === kind && x.name === before);
+    if (at < 0) mine.push(o); else mine[at] = o;
+    if (kind === 'mood' && before) for (const x of mine) if (x.kind === 'genre' && x.mood === before) x.mood = o.name;
+    changed(o.name, before);
+  };
+  $('remove').onclick = () => {
+    if ($('remove').textContent === 'Remove') { $('remove').textContent = 'Press again to remove'; return; }
+    mine = mine.filter(x => !(x.kind === kind && x.name === before));
+    changed(null, before);
+  };
+  for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+
+  // The genres, a card for each family. Enter picks the first one that fits the search.
+  const listGenres = () => {
+    const words = $('look').value.toLowerCase().split(/\s+/).filter(x => x), now = $('genre').value;
+    const fit = book.families().map(f => ({ ...f, genres: f.genres.filter(g => words.every(w => (g + ' ' + f.name).toLowerCase().includes(w))) })).filter(f => f.genres.length);
+    $('families').innerHTML = fit.map(f => '<section class="family" style="--c:' + f.colour + '"><h3>' + esc(f.name) + '</h3>' + f.genres.map(g => '<button aria-pressed="' + (g === now) + '">' + esc(g) + '</button>').join('') + '</section>').join('') || '<p class="note">No genre fits that. You can add it yourself.</p>';
+  };
+  const pick = name => { $('chooser').close(); $('genre').value = name; say(''); takeGenre(); };
+  $('genres').onclick = () => { $('look').value = ''; listGenres(); $('chooser').showModal(); if (matchMedia('(pointer:coarse)').matches) $('genres').blur(); else $('look').focus(); };
+  $('look').oninput = listGenres;
+  $('look').onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); if (!$('look').value.trim()) return; const all = [...$('families').querySelectorAll('button')], b = all.find(x => x.textContent.toLowerCase().includes($('look').value.trim().toLowerCase())) || all[0]; if (b) pick(b.textContent); };
+  $('families').onclick = e => { const b = e.target.closest('button'); if (b) pick(b.textContent); };
+  $('newgenre').onclick = () => { $('chooser').close(); add('genre', $('genre').value); };
+  $('chooser').onclick = e => { if (e.target === $('chooser')) $('chooser').close(); };
+
+  // The choices
+  $('picks').onsubmit = e => e.preventDefault();
+  for (const k of ['mood', 'voice', 'binaural']) {
+    let was = '';
+    $(k).onfocus = $(k).onpointerdown = () => { if ($(k).value !== '+') was = $(k).value; };
+    $(k).onchange = () => { say(''); if ($(k).value === '+') { $(k).value = was || book.names(k)[0]; add(k, $(k).value); return; } was = $(k).value; k === 'mood' ? takeMood() : write(); };
+  }
+  for (const k of ['key', 'minutes', 'arrangement', 'model']) $(k).onchange = () => { say(''); write(); };
+  for (const k of ['bpm', 'own', 'words']) $(k).oninput = () => write();
+  $('title').oninput = counts;
+  $('extras').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.className === 'add') { add('extra', extras[extras.length - 1]); return; }
+    const x = b.textContent, on = !extras.includes(x);
+    extras = on ? extras.concat(x) : extras.filter(y => y !== x);
+    extras = book.names('extra').filter(y => extras.includes(y)); // in the order of the list
+    b.setAttribute('aria-pressed', on); say(''); write();
+  };
+  for (const t of Texts) $(t).oninput = () => { if (!edited.includes(t)) edited.push(t); counts(); };
+  for (const b of document.querySelectorAll('[data-fresh]')) b.onclick = () => { const t = b.dataset.fresh; lost = [t, $(t).value]; edited = edited.filter(x => x !== t); write(); say('Your own changes were replaced.', true); };
+  $('undo').onclick = () => { $(lost[0]).value = lost[1]; edited.push(lost[0]); say(''); counts(); };
+  for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () => {
+    const box = $(b.dataset.copy);
+    try { await navigator.clipboard.writeText(box.value); } catch (e) { box.focus(); box.select(); if (!document.execCommand('copy')) { say('Press Ctrl+C to copy the marked text.'); return; } }
+    b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1500);
+  };
+
+  // Saved prompts
+  const listSaves = () => {
+    $('none').hidden = saves.length > 0;
+    $('saves').innerHTML = saves.map((s, i) => '<li><div>' + esc(s.name) + '<small>' + esc(s.when) + '</small></div><button data-open="' + i + '">Open</button><button data-drop="' + i + '">Delete</button></li>').reverse().join('');
+  };
+  $('save').onclick = () => {
+    const base = $('title').value.trim() || $('genre').value + ' prompt';
+    let name = base; for (let n = 2; saves.some(s => s.name === name); n++) name = base + ' ' + n;
+    saves.push({ name, when: new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }), ...state() });
+    say(keep('saves', saves) ? 'Saved "' + name + '" in this browser.' : 'This browser doesn\'t let the page keep prompts. Copy the text instead.');
+  };
+  $('saved').onclick = () => { listSaves(); $('opener').showModal(); };
+  $('saves').onclick = e => {
+    const d = e.target.dataset;
+    if (d.open) { const s = saves[d.open]; show(s); const gone = $('genre').value !== s.genre || $('mood').value !== s.mood || $('voice').value !== s.voice || $('binaural').value !== (s.binaural || 'None') || extras.length < s.extras.length; say(gone ? 'Opened. It uses a choice that isn\'t in your list, so the text stays until you pick something.' : 'Opened "' + s.name + '".'); $('opener').close(); }
+    if (d.drop) { if (e.target.textContent === 'Delete') { e.target.textContent = 'Really delete?'; return; } saves.splice(d.drop, 1); keep('saves', saves); listSaves(); }
+  };
+
+  // Send to Suno, for the page on claude.ai: it goes through the viewer's own Suno connection in Claude. A copy opened from a file has none.
+  let mcp = null, sending = false, unsure = read('unsure', null); // the last send that got no answer, and its key, so that a second try can't pay twice
+  const call = async (tool, input) => { const x = (await mcp.callTool('Suno', tool, input, { cache: false })).payload; return typeof x === 'string' ? JSON.parse(x) : x; };
+  const trouble = e => ({
+    needs_reauth: 'Your Suno sign-in in Claude has run out. Reconnect Suno in Claude\'s settings, under Connectors.',
+    server_not_connected: 'Suno isn\'t connected in your Claude. Add it in Claude\'s settings, under Connectors.',
+    not_in_manifest: 'This page isn\'t allowed to use Suno. Reload it to be asked again.',
+    consent_required: 'This page isn\'t allowed to use Suno yet. Press Send to Suno to be asked again.',
+    approval_required: 'It needs your yes in Claude first. Press Send to Suno to be asked again.',
+    blocked_by_policy: 'Claude doesn\'t let this page make songs in Suno. Use the Copy buttons instead.',
+    rate_limited: 'That was too many tries at once. Wait a minute and try again.',
+    tool_error: 'Suno couldn\'t do that: ' + (e.message || 'no reason given')
+  })[e.code] || 'Suno didn\'t answer. Try again in a minute.';
+  const args = () => {
+    const set = name => +(new RegExp(name + ': (\\d+)').exec(settings) || [0, 0])[1];
+    const a = { title: $('title').value.trim(), lyrics: $('lyrics').value, style: $('style').value };
+    if ($('exclude').value.trim()) a.negative_style = $('exclude').value;
+    const [model, max] = (/^Model: (.+)$/m.exec(settings) || [0, 'v6.1'])[1].split(' ');
+    return { ...a, model, ...(max ? { max_mode: true } : {}), duration: 60 * Math.min(6, set('Length')), duration_strict: false, controls: { variety: set('Variety'), weirdness: set('Weirdness') / 100, style_influence: set('Style Influence') / 100 } };
+  };
+  const tell = (t, close) => { $('sendsaid').textContent = t; $('sendclose').textContent = close || 'Close'; };
+  // The workspace that the song goes into. The list keeps the last choice.
+  let asked = null, turn = 0, spaces = [], into = read('workspace', '');
+  const listSpaces = () => {
+    const words = $('spacefind').value.toLowerCase().split(/\s+/).filter(x => x), fit = spaces.filter(s => words.every(w => s.name.toLowerCase().includes(w)));
+    $('space').innerHTML = '<option value="">No workspace</option>' + fit.map(s => '<option value="' + esc(s.id) + '">' + esc(s.name) + ' (' + s.clip_count + (s.clip_count === 1 ? ' song' : ' songs') + ')</option>').join('');
+    if (words.length && fit.length && !fit.some(s => s.id === into)) into = fit[0].id;
+    $('space').value = into;
+  };
+  const getSpaces = async () => {
+    const found = [];
+    for (let cursor, n = 0; n < 20; n++) { const x = await call('workspaces-list', cursor ? { cursor } : {}); found.push(...x.workspaces); cursor = x.next_cursor; if (!cursor) break; }
+    return found;
+  };
+  $('spacefind').oninput = listSpaces;
+  $('space').onchange = () => { into = $('space').value; };
+  $('send').onclick = async () => {
+    if (sending) { $('sender').showModal(); return; }
+    const mine = ++turn; asked = null; $('yes').hidden = true; $('spacebox').hidden = true; $('songs').textContent = ''; $('sendname').textContent = 'Send this prompt to Suno?';
+    $('sender').showModal();
+    if ($('lyrics').value.length > 5000 || $('style').value.length > 1000) { tell('The Lyrics or Style text is too long for Suno. Shorten it first.'); return; }
+    tell('Looking up your credits and workspaces...', 'Cancel');
+    try {
+      let lost = '';
+      const listed = getSpaces().catch(e => { lost = trouble(e); return null; }), usage = await call('account-usage', {}), got = await listed;
+      const have = usage.suno_account.credits_remaining, a = args(), long = +$('minutes').value;
+      if (mine !== turn) return; // it was closed meanwhile
+      asked = a; $('yes').hidden = false;
+      if (got) { spaces = got; if (!spaces.some(s => s.id === into)) into = ''; $('spacefind').value = ''; listSpaces(); $('spacebox').hidden = false; $('space').selectedOptions[0].scrollIntoView({ block: 'nearest' }); } else into = '';
+      tell('It makes 2 versions of the song, which took about 20 credits the last times. You have ' + Number(have).toLocaleString('en-GB') + '.' + (a.max_mode ? '\n\nMax Mode is on, which costs more: probably about 40 credits, twice as much.' : '') + (long > 6 ? '\n\nSuno takes 6 minutes at most this way, so it asks for 6 instead of ' + long + '.' : '') + (unsure && unsure.what === JSON.stringify(a) ? '\n\nThis was sent before without an answer. Sending it again within a day won\'t charge you twice.' : '') + (got ? '' : '\n\nYour workspaces couldn\'t be listed, so the song goes into none. ' + lost), 'Cancel');
+    } catch (e) { if (mine === turn) tell(trouble(e)); }
+  };
+  $('sender').onclose = () => { if (!sending) turn++; };
+  $('yes').onclick = async () => {
+    if (sending || !asked) return;
+    sending = true; if (into) asked.workspace_id = into; if (!$('spacebox').hidden) keep('workspace', into); $('spacebox').hidden = true; $('yes').hidden = true; $('sendname').textContent = 'Making your song'; tell('Sending your prompt...');
+    const what = JSON.stringify(asked);
+    if (!unsure || unsure.what !== what) unsure = { what, key: 'suno-prompt-page-' + Date.now() + '-' + Math.random().toString(36).slice(2) };
+    keep('unsure', unsure);
+    try {
+      const made = await call('audio-create', { ...asked, idempotency_key: unsure.key });
+      unsure = null; keep('unsure', null);
+      let left = made.clip_ids && made.clip_ids.length ? made.clip_ids : [made.id], done = 0, why = '', missed = 0;
+      const all = left.length;
+      for (const until = Date.now() + 12 * 60000; left.length && Date.now() < until;) {
+        tell('Suno is making ' + all + ' versions: ' + done + ' finished. You can close this and carry on. They appear in your Suno library too.');
+        await new Promise(r => setTimeout(r, window.sunoWait || 10000));
+        for (const id of left.slice()) {
+          let s; try { s = await call('audio-retrieve', { id }); missed = 0; } catch (e) { if (++missed > 5) throw { code: 'lost' }; continue; }
+          if (s.status === 'error') { left = left.filter(x => x !== id); why = s.error && s.error.message || s.error || 'no reason given'; }
+          if (s.status !== 'complete') continue;
+          left = left.filter(x => x !== id); done++;
+          if (/^https:\/\/suno\.com\//.test(s.song_url || '')) { const a = document.createElement('a'); a.className = 'button'; a.target = '_blank'; a.rel = 'noopener'; a.href = s.song_url; a.textContent = 'Listen to version ' + done; $('songs').append(a); }
+        }
+      }
+      $('sendname').textContent = done ? 'Your song is ready' : 'No song yet';
+      tell(done ? done + ' of ' + all + ' versions finished. They are in your Suno library.' : why ? 'Suno couldn\'t make this song: ' + why : 'Suno is still making it. Look in your Suno library in a few minutes.');
+    } catch (e) {
+      if (['needs_reauth', 'server_not_connected', 'not_in_manifest', 'consent_required', 'approval_required', 'blocked_by_policy', 'rate_limited', 'tool_error'].includes(e.code) && unsure) { $('sendname').textContent = 'It wasn\'t sent'; tell(trouble(e)); }
+      else { $('sendname').textContent = 'Check your Suno library'; tell(unsure ? 'Suno didn\'t answer, so it may or may not be making the song. Look in your Suno library in a few minutes. If it isn\'t there, send the same prompt again: that won\'t charge you twice.' : 'Suno took your prompt, but the page lost touch with it. Your song should be in your Suno library in a few minutes.'); }
+    }
+    sending = false;
+    if (!$('sender').open) say($('sendname').textContent + '. ' + $('sendsaid').textContent);
+  };
+  if (window.claude && window.claude.use) window.claude.use('mcp').then(m => { mcp = m; $('send').hidden = !m; if (m) { $('suno').classList.remove('main'); say('Pick your sound, then press Send to Suno.'); } }).catch(() => {});
+
+  const start = data => {
+    $('minutes').innerHTML = [3, 4, 5, 6, 7, 8].map(n => '<option value="' + n + '">' + n + ' minutes</option>').join('');
+    lists(); $('minutes').value = 5;
+    if (data && data.texts) show(data); else takeGenre();
+    say('Pick your sound, then copy each part into Suno.' + (window.claude ? '' : ' This copy can\'t send to Suno itself. The online page and the Windows app can.'));
+  };
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(state);
+  if (hot && hot.ready) hot.ready(d => start(d && d.texts ? d : read('now', null))); else start(read('now', null));
+}
+</script>
+</body>
+</html>

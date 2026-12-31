@@ -6,7 +6,7 @@
     <LangVersion>7.3</LangVersion>
     <RootNamespace>SunoToAbleton</RootNamespace>
     <AssemblyTitle>Suno to Ableton</AssemblyTitle>
-    <Version>0.22.1</Version>
+    <Version>0.24.0</Version>
     <Copyright>Copyright (C) 2026 1Fix. Free software under the GNU GPL, version 3 or later.</Copyright>
     <ApplicationIcon>src/icon.ico</ApplicationIcon>
     <OutputType>Exe</OutputType>

@@ -61,6 +61,9 @@ def write_midi(path, beats, tempos, notes=()):
         f.write(b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(data)) + data)
 
 
+ELSE_ID = "0a1b2c3d-1111-2222-3333-444455556666"  # a song by someone else
+
+
 class FakeSuno(http.server.BaseHTTPRequestHandler):
     """Stands in for Suno's sign-in and song library."""
     def log_message(self, *a): pass
@@ -88,6 +91,8 @@ class FakeSuno(http.server.BaseHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", s.back + "?code=c0de&state=" + q["state"])
             return self.end_headers()
+        if u.path.startswith("/s/"):
+            return self.give(b"", 307, Location="/song/%s?sh=abc" % ELSE_ID) if u.path == "/s/short" else self.give({}, 404)
         name = urllib.parse.unquote(u.path[7:])
         with open(os.path.join(s.src, name), "rb") as f:
             self.give(f.read(), kind="application/octet-stream")
@@ -121,7 +126,7 @@ class FakeSuno(http.server.BaseHTTPRequestHandler):
         a = m["params"]["arguments"]
         s.log.append((m["params"]["name"], a))
         name = m["params"]["name"]
-        needs = {"account-usage": "profile:read", "library-list": "library:read", "library-search": "library:search", "audio-download": "download", "workspaces-list": "library:write", "audio-create": "credits:spend", "audio-midi": "credits:spend", "audio-stems-create": "credits:spend"}.get(name, "api:v0")
+        needs = {"account-usage": "profile:read", "library-list": "library:read", "library-search": "library:search", "audio-download": "download", "workspaces-list": "library:write", "library-liked": "library:read", "audio-create": "credits:spend", "audio-covers-create": "credits:spend", "audio-extensions-create": "credits:spend", "audio-midi": "credits:spend", "audio-stems-create": "credits:spend"}.get(name, "api:v0")
         if name == "audio-create" and s.lacks == "generate_music":
             needs = s.lacks if s.lacks not in s.scopes else needs
         answer = self.tool(name, a) if needs in s.scopes and (needs != s.lacks) else {"error": "this access token lacks the %s scope; sign in with Suno again to grant it" % needs if name == "workspaces-list" else "access token lacks a required scope: " + needs}
@@ -130,7 +135,11 @@ class FakeSuno(http.server.BaseHTTPRequestHandler):
 
     def tool(self, name, a):
         s = self.server
-        song = lambda id, title, made="2026-11-05T18:17:34.951Z": {"id": id, "title": title, "status": "complete", "error": None, "created_at": made, "metadata": {"duration": 65.9}}
+        song = lambda id, title, made="2026-11-05T18:17:34.951Z": {"id": id, "title": title, "status": "complete", "error": None, "created_at": made, "handle": "me", "metadata": {"duration": 65.9}}
+        if name == "library-liked":
+            return {"items": [song("full", "My Song"), {**song(ELSE_ID, "Night Drive"), "handle": "someone"}], "next_cursor": None}
+        if name == "library-search" and "song" not in a["query"].lower():
+            return {"items": [], "next_cursor": None}
         if name in ("library-list", "library-search"):
             whole, parts = [song("full", "My Song")], [song(p + take, "My Song (%s)" % p) for take in "12" for p in s.parts] if s.split else []
             return {"items": whole, "next_cursor": None} if a.get("cursor") else {"items": parts, "next_cursor": "more"}
@@ -155,15 +164,27 @@ class FakeSuno(http.server.BaseHTTPRequestHandler):
         if name == "workspaces-list":
             fit = [w for w in s.spaces if a.get("query", "").lower() in w["name"].lower()]
             return {"workspaces": fit[1:]} if a.get("cursor") else {"workspaces": fit[:1], "next_cursor": "more"}
-        if name == "audio-create":
+        if name == "audio-extensions-create":
+            s.credits -= 20
+            return {"id": "part1", "clip_ids": ["part1", "part2"], "status": "queued"}
+        if name == "audio-full-song":
+            return {"id": "whole-" + a["id"], "status": "queued"}
+        if name == "audio-covers-create" and s.closed:
+            return {"error": "not remixable", "reason": "no_permission"}
+        if name in ("audio-create", "audio-covers-create"):
             if a["idempotency_key"] not in s.keys:
                 s.keys.add(a["idempotency_key"])
                 s.credits -= 20
             return {"id": "new1", "clip_ids": ["new1", "new2"], "status": "queued"}
+        if name == "audio-retrieve" and a["id"] in ("full", ELSE_ID):
+            s_ = song(a["id"], "My Song" if a["id"] == "full" else "Night Drive")
+            s_["metadata"]["lyrics"] = "[GLOBAL]\n[Deep [tech]\n\n[Verse]\nMade-up line\n[soft] Another one\n\n[Drop]\n[Loud,\nheavy]\n>>> ___\n\nSing it (hey)\n\n[End]"
+            s_["metadata"].update({"style": "Some style", "model": "Remaster", "cover_audio_id": ELSE_ID} if a["id"] == "full" else {"duration": 372.6})
+            return {**s_, "handle": "me" if a["id"] == "full" else "someone"}
         if name == "audio-retrieve":
             s.started.add(a["id"]) if a["id"] in s.waited else s.waited.add(a["id"])
             if a["id"] in s.started and s.refuse:
-                return {"id": a["id"], "status": "error", "error": "Style is not allowed"}
+                return {"id": a["id"], "status": "error", "error": s.refuse if isinstance(s.refuse, str) else "Style is not allowed"}
             return {**song(a["id"], "T"), "status": "complete" if a["id"] in s.started else "streaming", "song_url": "https://suno.com/song/" + a["id"]}
         if name == "audio-midi":
             if a["id"] not in s.started:
@@ -878,7 +899,7 @@ class ConverterTest(unittest.TestCase):
         server.src, server.parts = self.src, ["Synth", "Bass", "Guitar", "Strings", "Drums", "Vocals"]
         server.tokens = server.asked = server.midi_price = 0
         server.stuck, server.titled = None, True
-        server.keys, server.waited, server.refuse, server.lacks = set(), set(), False, None
+        server.keys, server.waited, server.refuse, server.lacks, server.closed = set(), set(), False, None, False
         server.spaces = [{"id": "w1", "name": "Old", "clip_count": 3, "description": "", "shared": False}, {"id": "w2", "name": "Night drives", "clip_count": 10, "description": "", "shared": False}]
         server.log, server.started, server.credits, server.split, server.unlocked, server.expire_after, server.drop = [], set(), 1000, True, True, -1, -1
         for k, v in state.items():
@@ -1199,6 +1220,67 @@ class ConverterTest(unittest.TestCase):
         code, said, suno = self.fetch("--yes", make=wish, refuse=True)
         self.assertEqual(code, 1)
         self.assertIn("Style is not allowed", said)
+
+    def test_covers_a_song(self):
+        out, p = self.prompt(Genre="Deep tech", Minutes="4", **{"Weirdness": "20", "Style Influence": "0", "Audio Influence": "65"})
+        self.assertIn("Weirdness: 20%\nStyle Influence: 0%\nLength: 4:00", p["SETTINGS"])  # Audio Influence needs a song
+        wish = self.path("wish.txt")
+        code, said, suno = self.fetch("--cover", "my song", make=wish)
+        self.assertEqual((code, suno.credits), (1, 1000), said)
+        self.assertIn('make a cover of "My Song"', said)
+        self.assertIn("Found: My Song\n", said)
+        self.assertNotIn("Found: My Song (", said)
+        code, said, suno = self.fetch("--yes", "--cover", "my song", make=wish)
+        self.assertEqual((code, suno.credits), (0, 980), said)
+        self.assertIn("Words: Made-up line / Another one /  / Sing it (hey)\n", said)
+        sent = [a for n, a in suno.log if n == "audio-covers-create"][0]
+        self.assertEqual((sent["id"], sent["lyrics"], sent["style"], sent["negative_style"]), ("full", p["LYRICS"], p["STYLE"], p["EXCLUDE"]))
+        self.assertEqual(sent["controls"], {"variety": 0, "weirdness": 0.2, "style_influence": 0, "audio_influence": 0.65})
+        self.assertEqual((sent["duration"], "duration_strict" in sent), (240, False))  # covers don't know that one
+        self.assertNotIn("audio-create", [n for n, a in suno.log])
+        # Songs by others: liked ones by title or maker, and links, short ones too.
+        for look in ("night", "someone", "https://suno.com/song/%s?sh=x" % ELSE_ID, "suno.com/s/short"):
+            code, said, suno = self.fetch("--cover", look, make=wish)
+            self.assertIn("Found: Night Drive by someone\n", said)
+            self.assertIn('make a cover of "Night Drive"', said)
+        code, said, suno = self.fetch("--cover", "https://suno.com/@someone", make=wish)
+        self.assertIn("doesn't lead to a song", said)
+        code, said, suno = self.fetch("--yes", "--cover", "night", make=wish, closed=True)
+        self.assertEqual((code, suno.credits), (1, 1000), said)
+        self.assertIn("doesn't allow a cover", said)
+        # Suno refuses words that it takes for someone else's. The app shows them, and says whether that cost anything.
+        self.prompt(Genre="Deep tech", Voice="Soulful female", words="Made-up line\n\nAnother one")
+        code, said, suno = self.fetch("--yes", "--cover", "my song", make=wish, refuse="Your lyrics contain copyrighted material. Please change it and try again.")
+        self.assertEqual(code, 1, said)
+        self.assertIn("The words it was sent:\n\nMade-up line\nAnother one\n\n", said)
+        self.assertIn("from 1,000 to 980", said)
+        # An instrumental never sends any words, even when some are typed.
+        self.prompt(Genre="Deep tech", Voice="Instrumental", words="Made-up line\n\nAnother one")
+        code, said, suno = self.fetch("--yes", "--cover", "my song", make=wish)
+        self.assertNotIn("Made-up", [a for n, a in suno.log if n == "audio-covers-create"][0]["lyrics"])
+        # A cover with vocal chops chops the song's own words, not the genre's.
+        self.prompt(Genre="Acid house 1988", Voice="Vocal chops", words='"Made-up line"\n"Another one"')
+        code, said, suno = self.fetch("--yes", "--cover", "my song", make=wish)
+        self.assertIn("[Chop these words: Made-up line, Another one]", [a for n, a in suno.log if n == "audio-covers-create"][0]["lyrics"])
+        # Without a cover there is nothing for Audio Influence to work on, and Suno refuses it.
+        code, said, suno = self.fetch("--yes", make=wish)
+        self.assertNotIn("audio_influence", [a for n, a in suno.log if n == "audio-create"][0]["controls"])
+
+    def test_makes_a_song_longer(self):
+        code, said, suno = self.fetch("--longer", "6.13")
+        self.assertEqual((code, suno.credits), (1, 1000), said)
+        self.assertIn("Original: 373\n", said)
+        self.assertIn("from 1:05 to about 6:13", said)
+        code, said, suno = self.fetch("--yes", "--longer", "6:13")
+        self.assertEqual((code, suno.credits), (0, 980), said)
+        sent = [a for n, a in suno.log if n == "audio-extensions-create"][0]
+        self.assertEqual((sent["id"], sent["continue_at"], sent["duration"], sent["style"], sent["model"], "lyrics" in sent), ("full", 40.9, 332, "Some style", "v6.1", False))
+        self.assertEqual([a["id"] for n, a in suno.log if n == "audio-full-song"], ["part1", "part2"])
+        self.assertIn("Longer: T https://suno.com/song/whole-part1\nLonger: T https://suno.com/song/whole-part2", said)
+        for length, why in (("1:00", "already"), ("9", "6 minutes at a time")):
+            code, said, suno = self.fetch("--yes", "--longer", length)
+            self.assertEqual((code, suno.credits), (1, 1000), said)
+            self.assertIn(why, said)
 
     def test_never_overwrites(self):
         write_wav(self.path("Drums.wav"), [b / 2 for b in range(60)], 31)

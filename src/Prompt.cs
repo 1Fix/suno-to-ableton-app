@@ -7,8 +7,8 @@ using System.Text.RegularExpressions;
 
 namespace SunoToAbleton
 {
-    /// <summary>What was picked on the prompt screen. An empty tempo or key takes the genre's own.</summary>
-    class PromptWish { public string Genre = "", Bpm = "", Key = "", Mood = "", Voice = "", Title = "", Own = "", Words = "", Binaural = "", Arrangement = "", Model = ""; public int Minutes = 5; public string[] Extras = new string[0]; }
+    /// <summary>What was picked on the prompt screen. An empty tempo, key or slider (in %) takes the genre's own. Cover is Suno's name for the song to make a cover of.</summary>
+    class PromptWish { public string Genre = "", Bpm = "", Key = "", Mood = "", Voice = "", Title = "", Own = "", Words = "", Binaural = "", Arrangement = "", Model = "", Weirdness = "", Influence = "", Audio = "", Cover = "", CoverTitle = ""; public int Minutes = 5; public string[] Extras = new string[0]; }
 
     /// <summary>A finished prompt, one text for each of Suno's boxes, and the choices that made it.</summary>
     class PromptText
@@ -25,7 +25,7 @@ namespace SunoToAbleton
         {
             get
             {
-                var texts = new[] { Wish.Title, Lyrics, Style, Exclude, Settings, Wish.Own, Wish.Words, string.Join("\n", "Genre=" + Wish.Genre, "Tempo=" + Wish.Bpm, "Key=" + Wish.Key, "Mood=" + Wish.Mood, "Voice=" + Wish.Voice, "Minutes=" + Wish.Minutes, "Extras=" + string.Join(", ", Wish.Extras), "Binaural=" + Wish.Binaural, "Arrangement=" + Wish.Arrangement, "Model=" + Wish.Model, "Edited=" + Edited) };
+                var texts = new[] { Wish.Title, Lyrics, Style, Exclude, Settings, Wish.Own, Wish.Words, string.Join("\n", "Genre=" + Wish.Genre, "Tempo=" + Wish.Bpm, "Key=" + Wish.Key, "Mood=" + Wish.Mood, "Voice=" + Wish.Voice, "Minutes=" + Wish.Minutes, "Extras=" + string.Join(", ", Wish.Extras), "Binaural=" + Wish.Binaural, "Arrangement=" + Wish.Arrangement, "Model=" + Wish.Model, "Weirdness=" + Wish.Weirdness, "Style Influence=" + Wish.Influence, "Audio Influence=" + Wish.Audio, "Cover=" + Wish.Cover, "Cover title=" + Wish.CoverTitle, "Edited=" + Edited) };
                 return string.Join("\n\n", Heads.Zip(texts, (h, t) => "=== " + h + " ===\n" + t.Replace("\r", "").Trim())) + "\n";
             }
         }
@@ -44,7 +44,7 @@ namespace SunoToAbleton
             {
                 Lyrics = parts["LYRICS"], Style = parts["STYLE"], Exclude = parts["EXCLUDE"], Settings = parts["SETTINGS"],
                 Edited = Regex.IsMatch(parts["CHOICES"], "^Edited=", RegexOptions.Multiline) ? choice("Edited") : null,
-                Wish = new PromptWish { Title = parts["TITLE"], Own = parts["ANYTHING ELSE"], Words = parts["WORDS TO SING"], Genre = choice("Genre"), Bpm = choice("Tempo"), Key = choice("Key"), Mood = choice("Mood"), Voice = choice("Voice"), Binaural = choice("Binaural"), Arrangement = choice("Arrangement"), Model = choice("Model"), Minutes = int.TryParse(choice("Minutes"), out minutes) ? minutes : 5, Extras = choice("Extras").Split(',').Select(e => e.Trim()).Where(e => e != "").ToArray() }
+                Wish = new PromptWish { Title = parts["TITLE"], Own = parts["ANYTHING ELSE"], Words = parts["WORDS TO SING"], Genre = choice("Genre"), Bpm = choice("Tempo"), Key = choice("Key"), Mood = choice("Mood"), Voice = choice("Voice"), Binaural = choice("Binaural"), Arrangement = choice("Arrangement"), Model = choice("Model"), Weirdness = choice("Weirdness"), Influence = choice("Style Influence"), Audio = choice("Audio Influence"), Cover = choice("Cover"), CoverTitle = choice("Cover title"), Minutes = int.TryParse(choice("Minutes"), out minutes) ? minutes : 5, Extras = choice("Extras").Split(',').Select(e => e.Trim()).Where(e => e != "").ToArray() }
             };
         }
     }
@@ -352,7 +352,9 @@ namespace SunoToAbleton
             group("BINAURAL LAYERS", pulses("layers"));
             group("SPACE", pulses("space"));
             group("MIX", Brackets(fit(genre["mix"]), ','));
-            group("VOCAL CHARACTER", Brackets(voice["lyrics"], '|').Concat(voice["chops"] != "" && genre["hook"] != "" ? new[] { "[Chop these words: " + genre["hook"].Replace(" / ", ", ").Replace("(", "").Replace(")", "") + "]" } : new string[0]));
+            // A cover chops the words of its own song, not the genre's.
+            string ownChops = w.Cover == "" ? "" : string.Join(", ", SungWords(w.Words).Split('\n').Select(l => Regex.Replace(l, @"[\[\]()""\u201c\u201d]+", "").Trim()).Where(l => l != "").Distinct().Take(4));
+            group("VOCAL CHARACTER", Brackets(voice["lyrics"], '|').Concat(voice["chops"] != "" && (genre["hook"] != "" || ownChops != "") ? new[] { "[Chop these words: " + (ownChops != "" ? ownChops : genre["hook"].Replace(" / ", ", ").Replace("(", "").Replace(")", "")) + "]" } : new string[0]));
 
             string[] verses = Sings(w.Voice) ? Regex.Split(w.Words.Replace("\r", ""), @"\n\s*\n").Select(v => v.Trim()).Where(v => v != "").ToArray() : new string[0];
             List<string[]> sections = genre.Lines.Where(l => l.Key == "section" || l.Key == "section+" && w.Minutes >= 5).Select(l => l.Value.Split('|')).ToList();
@@ -399,7 +401,26 @@ namespace SunoToAbleton
             string asked = (style + "\n" + string.Join("\n", lyrics.Split('\n').Where(l => l.StartsWith("[")))).ToLowerInvariant();
             var never = not.Where(x => !sung || !Regex.IsMatch(x, "^(vocals?|voices?|singing)$")).ToList();
             var exclude = new[] { voices ? "" : voice["exclude"] }.Concat(never).Concat(new[] { genre["exclude"] }).Concat(extras.Select(x => x["exclude"])).Concat(new[] { ears["exclude"] }).SelectMany(x => x.Split(',')).Select(x => x.Trim()).Distinct().Where(x => x != "" && (never.Contains(x) || !asked.Contains(x) && !(mood["drop"] + "," + ears["drop"]).Split(',').Any(d => d.Trim() == x)));
-            return new PromptText { Wish = w, Lyrics = lyrics, Style = style, Exclude = string.Join(", ", exclude), Settings = "Model: " + (Models.Contains(w.Model) ? w.Model : Models[0]) + "\nVariety: 0\nWeirdness: " + genre["weirdness"] + "%\nStyle Influence: " + genre["influence"] + "%\nLength: " + w.Minutes + ":00 (Suno may come in shorter)" };
+            return new PromptText { Wish = w, Lyrics = lyrics, Style = style, Exclude = string.Join(", ", exclude), Settings = "Model: " + (Models.Contains(w.Model) ? w.Model : Models[0]) + "\nVariety: 0\nWeirdness: " + Percent(w.Weirdness, genre["weirdness"]) + "%\nStyle Influence: " + Percent(w.Influence, genre["influence"]) + (w.Cover == "" ? "" : "%\nAudio Influence: " + Percent(w.Audio, UsualAudio)) + "%\nLength: " + w.Minutes + ":00 (Suno may come in shorter)" };
+        }
+
+        /// <summary>How close a cover stays to its song when the user didn't say, in %: about half way.</summary>
+        public const string UsualAudio = "50";
+        static string Percent(string picked, string usual) { int p; return int.TryParse(picked, out p) && p >= 0 && p <= 100 ? p.ToString() : usual; }
+
+        /// <summary>Reads a length as people type it: 6:13, 6.13 or 6 for minutes. Gives seconds, or 0 when it isn't one.</summary>
+        public static int Seconds(string typed)
+        {
+            Match m = Regex.Match(typed.Trim(), @"^(\d{1,2})(?:[:.,]([0-5]\d))?$");
+            return m.Success ? int.Parse(m.Groups[1].Value) * 60 + (m.Groups[2].Success ? int.Parse(m.Groups[2].Value) : 0) : 0;
+        }
+
+        /// <summary>The words that are sung in a song's lyrics, without the directions in brackets, a blank line between verses.</summary>
+        public static string SungWords(string lyrics)
+        {
+            string open = Regex.Replace((lyrics ?? "").Replace("\r", ""), @"\[[^\]]*\]", "");
+            var lines = open.Split('\n').Select(l => l.Trim()).Select(l => l != "" && !l.Any(char.IsLetter) ? "" : l);
+            return Regex.Replace(string.Join("\n", lines), @"\n{3,}", "\n\n").Trim();
         }
 
         /// <summary>Everything wrong with the wording: every genre, mood and voice is tried, with each extra and with all of them.</summary>

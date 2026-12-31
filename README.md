@@ -12,6 +12,7 @@ A small Windows app for making better music with [Suno](https://suno.com), in tw
   each section of the song, lists what to leave out, and sets Suno's sliders to suit the genre. There are over 40 genres, from Chicago house to ragga jungle,
   and you can add your own. It warns you when too many options may drown the genre.
 - **Send it to Suno from the app.** Choose the model and the workspace, and Suno makes two versions to listen to. It always shows the cost and asks before it spends credits.
+- **Make a cover or remix.** Find one of your songs, one you liked or one from a link, and have Suno remake it in any of the genres.
 - **Build a project from a Suno song.** It finds the tempo, key and first beat, lines everything up and rebuilds each part. You get a
   ready project for Ableton Live 12 or REAPER, or a folder with audio, MIDI and instruments for Logic Pro and other programs.
 - **Swap the sounds.** Turn a knob to change the song's own drums and instruments for ones from your own sample packs, picked to sound close.
@@ -127,14 +128,31 @@ The **Genre** list has a card for each family of styles, each in its own colour,
 
 **Suno model** picks v6.1, which follows the prompt best, or v6.1-wild, which varies more. Max after the name turns on Suno's Max Mode, which costs more credits.
 
+**Weirdness**, **Style Influence** and **Audio Influence** are sliders under the text. A genre sets the first two to suit itself, and you can drag them anywhere after that. A double-click goes back
+to the genre's own. Audio Influence is how close a cover stays to its song: low takes more freedom, high stays near the original. It starts at 50%, and works only for covers.
+
 **Send to Suno** has Suno make the song, two versions at a time, after showing the usual cost and your balance and waiting for your yes. The
 finished versions appear in the song list, to **Listen** to or to **Get and build**. Suno takes 6 minutes at most this way.
+
+### Covers and remixes
+
+**Choose a song** under Cover or remix finds the song to remake. Type part of its title or style, or paste a Suno link. The list has your own songs first, then ones by others that you liked.
+**Cover** in Get from Suno does the same for the song you picked there. Then pick the genre, feeling, voice and the rest as for a new song, and press **Send to Suno**.
+
+Suno sings a song's words only when they are sent along, so the app puts them in **Words to sing**, unless you typed your own. Pick a voice to have them sung. The length is set to the song's own, rounded up, 3 to 6 minutes.
+Whoever made a song can turn remixes off, and then Suno refuses. It also refuses words that it takes for copyrighted lyrics. The app then shows which words were sent, and
+you can change them, press **Make it instrumental**, or press **Open it in Suno** to make the cover on Suno's own site with the texts from the prompt screen. To go back to a new song, choose **No cover**.
+
+### Longer songs
+
+Suno makes 6 minutes at most in one go, and often less than asked. **Longer**, under the song list, takes a song further: type the length you want, such as 6:13. Suno carries on from shortly before the
+ending, in two versions, and joins each to the song. For a cover it suggests the original's length. Each go costs about as much as a new song, and the app asks first. Your song itself stays as it is.
 
 ## The prompt writer in a browser
 
 `web/Suno prompt writer.html` is the prompt writer as one small web page, for a phone or a PC without the app. It has the same choices and
 writes the same text, with **Copy** buttons. On claude.ai it also has **Send to Suno**, which uses the viewer's own Suno connection in Claude and
-asks first; a copy opened from a file can't reach Suno. Prompts and your own choices stay in that browser. After a change to
+asks first, but it has no covers or sliders; a copy opened from a file can't reach Suno. Prompts and your own choices stay in that browser. After a change to
 `web/page.html` or `src/options.txt`, run `python web/make.py` to make it again. A test checks that the page and the app agree.
 
 ## Mastering

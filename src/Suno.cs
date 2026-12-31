@@ -17,7 +17,16 @@ namespace SunoToAbleton
     /// <summary>A folder of songs on suno.com.</summary>
     class SunoSpace { public string Id = "", Name = ""; public int Songs; }
 
-    class SunoSong { public string Id, Title, Made, Page; public double Seconds; }
+    class SunoSong
+    {
+        public string Id, Title, Made, Page;
+        /// <summary>Who made it, when that isn't the user, and the lyrics, when the song was asked for by itself.</summary>
+        public string By = "", Lyrics = "";
+        public double Seconds;
+    }
+
+    /// <summary>Suno took the words for someone else's lyrics, so it makes no song with them.</summary>
+    class WordsRefused : IOException { public WordsRefused(string why) : base(why) { } }
 
     /// <summary>
     /// Fetches the user's own songs through Suno's official connection for assistants and apps (MCP). The user signs in on Suno's
@@ -118,6 +127,7 @@ namespace SunoToAbleton
         public void SignOut()
         {
             access = refresh = client = tokens = session = null;
+            liked = null;
             if (File.Exists(Kept)) File.Delete(Kept);
         }
 
@@ -282,6 +292,8 @@ namespace SunoToAbleton
             catch (IOException e) { if (e.Message.Contains("(400)") || e.Message.Contains("(401)")) { SignOut(); throw new IOException("Suno signed you out. Press Get from Suno to sign in again."); } throw; }
         }
 
+        const string NotAllowed = "Suno says this account may not do that.";
+
         static string Reason(Json said, string text)
         {
             switch (said["reason"].Text)
@@ -289,7 +301,7 @@ namespace SunoToAbleton
                 case "quota_exhausted": return "You don't have enough Suno credits or downloads left for this.";
                 case "plan_required": return "Your Suno plan doesn't include this.";
                 case "daily_limit_exceeded": return "You've reached Suno's limit for today. It works again tomorrow.";
-                case "no_permission": return "Suno says this account may not do that.";
+                case "no_permission": return NotAllowed;
                 case "invalid_asset": return "Suno can't find that song any more.";
             }
             return "Suno couldn't do that: " + (said["error"].Text ?? said["message"].Text ?? text ?? "no reason given");
@@ -334,6 +346,66 @@ namespace SunoToAbleton
 
         /// <summary>The user's newest songs, or the ones that match some words. Stems are left out, since they come along with their song.</summary>
         public List<SunoSong> Songs(string query) { return Pages(string.IsNullOrWhiteSpace(query) ? null : query.Trim(), 8).Where(s => !StemTitle.IsMatch(s.Title)).Take(60).ToList(); }
+
+        /// <summary>Songs to make a cover of: the user's own first, then ones by others that they liked. Or the one that a Suno link leads to.</summary>
+        public List<SunoSong> Coverable(string query)
+        {
+            query = (query ?? "").Trim();
+            if (Regex.IsMatch(query, @"^(https?://)?(www\.)?suno\.com/", RegexOptions.IgnoreCase)) return new List<SunoSong> { One(Linked(query)) };
+            List<SunoSong> mine = Songs(query);
+            if (liked == null)
+            {
+                var found = new List<SunoSong>();
+                string cursor = null;
+                for (int p = 0; p < 6; p++)
+                {
+                    Json page = Call("library-liked", "{\"limit\":50" + (cursor == null ? "" : ",\"cursor\":" + Json.Quote(cursor)) + "}");
+                    foreach (Json s in page["items"].Items) if (s["status"].Text == "complete" && s["id"].Text != null) { SunoSong song = Song(s); song.By = s["handle"].Text ?? ""; found.Add(song); }
+                    cursor = page["next_cursor"].Text;
+                    if (cursor == null) break;
+                }
+                string me = Me();
+                liked = found.Where(s => s.By != "" && s.By != me).ToList();
+            }
+            string[] looked = query.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            return mine.Concat(liked.Where(s => looked.All(l => (s.Title + " " + s.By).IndexOf(l, StringComparison.CurrentCultureIgnoreCase) >= 0) && mine.All(m => m.Id != s.Id))).ToList();
+        }
+        List<SunoSong> liked;
+        /// <summary>Looks up the liked songs again next time.</summary>
+        public void Forget() { liked = null; }
+
+        /// <summary>The user's name on Suno, as it is on their newest song.</summary>
+        string Me() { return Call("library-list", "{\"limit\":1}")["items"][0]["handle"].Text ?? ""; }
+
+        /// <summary>A song with its lyrics.</summary>
+        public SunoSong One(string id)
+        {
+            Json s = Call("audio-retrieve", "{\"id\":" + Json.Quote(id) + "}");
+            if (s["status"].Text != "complete") throw new IOException("Suno hasn't finished that song yet. Try again in a few minutes.");
+            SunoSong song = Song(s);
+            song.Lyrics = s["metadata"]["lyrics"].Text ?? "";
+            string by = s["handle"].Text ?? "";
+            if (by != "" && by != Me()) song.By = by;
+            return song;
+        }
+
+        const string SongId = "/song/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})";
+
+        /// <summary>Suno's name for the song that a link leads to. The short links from its Share button are looked up first.</summary>
+        string Linked(string link)
+        {
+            Match m = Regex.Match(link, SongId, RegexOptions.IgnoreCase);
+            Match brief = Regex.Match(link, @"suno\.com(/s/[A-Za-z0-9_-]+)", RegexOptions.IgnoreCase);
+            if (!m.Success && brief.Success)
+                using (var ask = new HttpRequestMessage(HttpMethod.Get, (testing ? test : "https://suno.com") + brief.Groups[1].Value))
+                using (HttpResponseMessage r = Go(web, ask))
+                {
+                    m = Regex.Match(r.Headers.Location == null ? "" : r.Headers.Location.ToString(), SongId, RegexOptions.IgnoreCase);
+                    if (!m.Success && r.IsSuccessStatusCode) m = Regex.Match(r.Content.ReadAsStringAsync().GetAwaiter().GetResult(), SongId, RegexOptions.IgnoreCase);
+                }
+            if (!m.Success) throw new IOException("That link doesn't lead to a song. Open the song in your browser and copy the address at the top. It has /song/ in it.");
+            return m.Groups[1].Value.ToLowerInvariant();
+        }
 
         /// <summary>The song's stems by part, from its newest split into many parts, or nothing.</summary>
         Dictionary<string, string> Stems(SunoSong song)
@@ -451,22 +523,38 @@ namespace SunoToAbleton
             if (filed && !Spaces(into.Name).Any(s => s.Id == into.Id)) throw new IOException("Suno has no workspace called " + into.Name + " any more. Pick another one and send it again.");
             string model = Regex.Match(p.Settings, "^Model: (\\S+)", RegexOptions.Multiline).Groups[1].Value.Trim();
             bool most = Regex.IsMatch(p.Settings, "^Model: \\S+ Max\\b", RegexOptions.Multiline);
-            if (!ask("Send this prompt to Suno?\n\nIt makes 2 versions of the song, which took about 20 credits the last times (you have " + before.ToString("#,0", CultureInfo.InvariantCulture) + ")." + (most ? "\n\nMax Mode is on, which costs more: probably about 40 credits, twice as much." : "") + (minutes > MostMinutes ? "\n\nSuno takes " + MostMinutes + " minutes at most this way, so it asks for " + MostMinutes + " instead of " + minutes + "." : "") + (filed ? "\n\nIt goes into your workspace " + into.Name + "." : ""))) throw new OperationCanceledException();
-            string content = "\"title\":" + Json.Quote(p.Wish.Title) + ",\"lyrics\":" + Json.Quote(p.Lyrics.Replace("\r", "")) + ",\"style\":" + Json.Quote(p.Style) + (p.Exclude.Trim() == "" ? "" : ",\"negative_style\":" + Json.Quote(p.Exclude))
-                + ",\"model\":" + Json.Quote(model == "" ? "v6.1" : model) + (most ? ",\"max_mode\":true" : "") + ",\"duration\":" + 60 * Math.Min(MostMinutes, minutes) + ",\"duration_strict\":false,\"controls\":{\"variety\":" + set("Variety") + ",\"weirdness\":" + (set("Weirdness") / 100).ToString("0.##", CultureInfo.InvariantCulture) + ",\"style_influence\":" + (set("Style Influence") / 100).ToString("0.##", CultureInfo.InvariantCulture) + "}" + (filed ? ",\"workspace_id\":" + Json.Quote(into.Id) : "");
+            bool cover = p.Wish.Cover != "";
+            if (!ask((cover ? "Have Suno make a cover of \"" + p.Wish.CoverTitle + "\"?\n\nIt makes 2 versions, which should cost about as much as a new song, about 20 credits (you have " : "Send this prompt to Suno?\n\nIt makes 2 versions of the song, which took about 20 credits the last times (you have ") + before.ToString("#,0", CultureInfo.InvariantCulture) + ")." + (most ? "\n\nMax Mode is on, which costs more: probably about 40 credits, twice as much." : "") + (minutes > MostMinutes ? "\n\nSuno takes " + MostMinutes + " minutes at most this way, so it asks for " + MostMinutes + " instead of " + minutes + "." : "") + (filed ? "\n\nIt goes into your workspace " + into.Name + "." : ""))) throw new OperationCanceledException();
+            Func<string, string> part = name => (set(name) / 100).ToString("0.##", CultureInfo.InvariantCulture);
+            string content = (cover ? "\"id\":" + Json.Quote(p.Wish.Cover) + "," : "") + "\"title\":" + Json.Quote(p.Wish.Title) + ",\"lyrics\":" + Json.Quote(p.Lyrics.Replace("\r", "")) + ",\"style\":" + Json.Quote(p.Style) + (p.Exclude.Trim() == "" ? "" : ",\"negative_style\":" + Json.Quote(p.Exclude))
+                + ",\"model\":" + Json.Quote(model == "" ? "v6.1" : model) + (most ? ",\"max_mode\":true" : "") + ",\"duration\":" + 60 * Math.Min(MostMinutes, minutes) + "" + (cover ? "" : ",\"duration_strict\":false") + ",\"controls\":{\"variety\":" + set("Variety") + ",\"weirdness\":" + part("Weirdness") + ",\"style_influence\":" + part("Style Influence") + (cover ? ",\"audio_influence\":" + part("Audio Influence") : "") + "}" + (filed ? ",\"workspace_id\":" + Json.Quote(into.Id) : "");
             if (unanswered != content) { unanswered = content; unansweredKey = "suno-to-ableton-" + Guid.NewGuid().ToString("N"); }
-            Json made = Call("audio-create", "{" + content + ",\"idempotency_key\":" + Json.Quote(unansweredKey) + "}");
+            Json made;
+            try { made = Call(cover ? "audio-covers-create" : "audio-create", "{" + content + ",\"idempotency_key\":" + Json.Quote(unansweredKey) + "}"); }
+            catch (IOException e) when (cover && e.Message == NotAllowed) { throw new IOException("Suno doesn't allow a cover of this song. Whoever made it may have turned remixes off."); }
+            catch (IOException e) when (Copyrighted(e.Message)) { throw Refused(p, before); }
             unanswered = null;
             var ids = made["clip_ids"].Items.Select(i => i.Text).ToList();
             if (ids.Count == 0 && made["id"].Text != null) ids.Add(made["id"].Text);
             if (ids.Count == 0) throw new IOException("Suno took the prompt but didn't say which songs it's making. Look in Get from Suno in a few minutes.");
 
+            string why;
+            List<SunoSong> songs = Finished(ids, "Making your song", say, out why);
+            if (songs.Count == 0 && Copyrighted(why)) throw Refused(p, before);
+            if (songs.Count == 0) throw new IOException(why != null ? "Suno couldn't make this song: " + why : "Suno is still making the song. Look in Get from Suno in a few minutes.");
+            return songs;
+        }
+
+        /// <summary>Waits until Suno has finished songs. Gives the ones that worked, and why another one didn't.</summary>
+        List<SunoSong> Finished(List<string> ids, string doing, Action<string> say, out string why)
+        {
             var songs = new List<SunoSong>();
-            string why = null;
+            why = null;
+            ids = ids.ToList();
             DateTime until = DateTime.UtcNow.AddMinutes(12);
             while (ids.Count > 0 && DateTime.UtcNow < until)
             {
-                say("Making your song: " + songs.Count + " of " + (songs.Count + ids.Count) + " finished...");
+                say(doing + ": " + songs.Count + " of " + (songs.Count + ids.Count) + " finished...");
                 Wait(5);
                 foreach (string id in ids.ToList())
                 {
@@ -475,8 +563,80 @@ namespace SunoToAbleton
                     else if (s["status"].Text == "error") { why = s["error"].Text ?? s["error"]["message"].Text ?? "no reason given"; ids.Remove(id); }
                 }
             }
-            if (songs.Count == 0) throw new IOException(why != null ? "Suno couldn't make this song: " + why : "Suno is still making the song. Look in Get from Suno in a few minutes.");
             return songs;
+        }
+
+        /// <summary>How long the song is that this one is a cover of, in seconds, or 0.</summary>
+        public double OriginalLength(SunoSong song)
+        {
+            string from = Call("audio-retrieve", "{\"id\":" + Json.Quote(song.Id) + "}")["metadata"]["cover_audio_id"].Text;
+            if (from == null) return 0;
+            try { return Call("audio-retrieve", "{\"id\":" + Json.Quote(from) + "}")["metadata"]["duration"].Number; }
+            catch (IOException) { return 0; } // it was deleted, or hidden by whoever made it
+        }
+
+        /// <summary>The shortest and longest part that Suno can add in one go, in seconds.</summary>
+        public const int LeastAdded = 15, MostAdded = 360;
+
+        static string Clock(double seconds) { return (int)(seconds / 60) + ":" + ((int)seconds % 60).ToString("00"); }
+
+        /// <summary>Has Suno carry a song on from some point, twice, and joins each new part to what comes before it.</summary>
+        /// <param name="from">Where the new part begins, in seconds. What the song had after that is left out.</param>
+        /// <param name="target">How long the whole song should be, in seconds.</param>
+        public List<SunoSong> Longer(SunoSong song, double from, double target, SunoSpace into, Action<string> say, Func<string, bool> ask)
+        {
+            if (from < 1 || from > song.Seconds) throw new IOException("Carry on from a point inside the song. It is " + Clock(song.Seconds) + " long.");
+            if (target <= song.Seconds) throw new IOException("The song is " + Clock(song.Seconds) + " already. Ask for more than that.");
+            if (target - from < LeastAdded || target - from > MostAdded) throw new IOException("Suno can add between 15 seconds and 6 minutes at a time. You asked for " + Clock(target - from) + ".");
+            say("Sending the song...");
+            double before = Call("account-usage", "{}")["suno_account"]["credits_remaining"].Number;
+            Json s = Call("audio-retrieve", "{\"id\":" + Json.Quote(song.Id) + "}")["metadata"];
+            if (!ask("Make \"" + song.Title + "\" longer, from " + Clock(song.Seconds) + " to about " + Clock(target) + "?\n\nSuno writes a new part from " + Clock(from) + " on, in 2 versions. That should cost about as much as a new song, about 20 credits (you have " + before.ToString("#,0", CultureInfo.InvariantCulture) + "). Joining them to the song is free.\n\nYour song stays as it is. Suno doesn't always make a part as long as asked.")) throw new OperationCanceledException();
+            // In the song's own style. Suno goes on with its lyrics by itself.
+            string style = s["style"].Text ?? "", not = s["negative_style"].Text ?? "", model = s["model"].Text ?? "";
+            string content = "\"id\":" + Json.Quote(song.Id) + ",\"continue_at\":" + from.ToString("0.##", CultureInfo.InvariantCulture) + ",\"duration\":" + Math.Round(target - from).ToString("0", CultureInfo.InvariantCulture)
+                + (style.Trim() == "" || style.Length > PromptBook.MostStyle ? "" : ",\"style\":" + Json.Quote(style)) + (not.Trim() == "" || not.Length > 1000 ? "" : ",\"negative_style\":" + Json.Quote(not))
+                + ",\"model\":" + Json.Quote(PromptBook.Models.Contains(model) ? model : PromptBook.Models[0]) + ",\"controls\":{\"variety\":0}" + (into != null && into.Id != "" ? ",\"workspace_id\":" + Json.Quote(into.Id) : "");
+            if (unanswered != content) { unanswered = content; unansweredKey = "suno-to-ableton-" + Guid.NewGuid().ToString("N"); }
+            Json made;
+            try { made = Call("audio-extensions-create", "{" + content + ",\"idempotency_key\":" + Json.Quote(unansweredKey) + "}"); }
+            catch (IOException e) when (e.Message == NotAllowed) { throw new IOException("Suno doesn't allow this song to be made longer. Whoever made it may have turned remixes off."); }
+            unanswered = null;
+            var ids = made["clip_ids"].Items.Select(i => i.Text).ToList();
+            if (ids.Count == 0 && made["id"].Text != null) ids.Add(made["id"].Text);
+            string why;
+            List<SunoSong> parts = Finished(ids, "Making the new part", say, out why);
+            if (parts.Count == 0) throw new IOException(why != null ? "Suno couldn't make the song longer: " + why : "Suno is still making the new part. Look in Get from Suno in a few minutes.");
+            say("Joining the new part to the song...");
+            var whole = new List<string>();
+            foreach (SunoSong part in parts)
+            {
+                string id = Call("audio-full-song", "{\"id\":" + Json.Quote(part.Id) + ",\"idempotency_key\":" + Json.Quote("suno-to-ableton-join-" + part.Id) + "}")["id"].Text;
+                if (id != null) whole.Add(id);
+            }
+            List<SunoSong> songs = Finished(whole, "Joining the new part to the song", say, out why);
+            if (songs.Count == 0) throw new IOException("Suno made the new part but hasn't joined it to the song" + (why != null ? ": " + why : " yet. Look in Get from Suno in a few minutes."));
+            return songs;
+        }
+
+        static bool Copyrighted(string why) { return why != null && Regex.IsMatch(why, "copyright", RegexOptions.IgnoreCase) && Regex.IsMatch(why, "lyric", RegexOptions.IgnoreCase); }
+
+        /// <summary>Says which words Suno refused, what to do about it and whether it cost anything.</summary>
+        WordsRefused Refused(PromptText p, double before)
+        {
+            string[] sung = PromptBook.SungWords(p.Lyrics).Split('\n').Where(l => l != "").Distinct().ToArray();
+            string words = sung.Length == 0
+                ? "There are no words to sing in it, so something in the brackets in the Lyrics box set it off. Change the text there."
+                : "The words it was sent:\n\n" + string.Join("\n", sung.Take(6).Select(l => l.Length > 60 ? l.Substring(0, 57) + "..." : l)) + (sung.Length > 6 ? "\n... and " + (sung.Length - 6) + " more" : "")
+                    + "\n\nYou can change them, or make it instrumental." + (p.Wish.Cover == "" ? "" : " Or make this cover on Suno's own site: the prompt screen has the text to copy and the slider values.");
+            string cost = "";
+            try
+            {
+                double now = Call("account-usage", "{}")["suno_account"]["credits_remaining"].Number;
+                cost = "\n\n" + (now >= before ? "It cost no credits." : "Your credits went from " + before.ToString("#,0", CultureInfo.InvariantCulture) + " to " + now.ToString("#,0", CultureInfo.InvariantCulture) + ".");
+            }
+            catch (IOException) { } // the words matter more than the price
+            return new WordsRefused("Suno's check took the lyrics for copyrighted ones, so it made no song. That can happen with your own songs too.\n\n" + words + cost);
         }
 
         /// <summary>Has Suno split the song. What was started is written down first, so that a split that was paid for is always found again.</summary>

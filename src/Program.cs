@@ -41,7 +41,7 @@ namespace SunoToAbleton
             var options = new Options();
             var inputs = new List<string>();
             bool master = false, yes = false, once = false;
-            string suno = null, make = null, space = null;
+            string suno = null, make = null, space = null, cover = null, longer = null;
             for (int i = 1; i < args.Length; i++)
             {
                 if (args[i] == "--bpm") options.Bpm = double.Parse(args[++i], CultureInfo.InvariantCulture);
@@ -79,6 +79,8 @@ namespace SunoToAbleton
                     catch (ArgumentException x) { Console.WriteLine(x.Message); return 1; }
                 }
                 else if (args[i] == "--make") make = args[++i];
+                else if (args[i] == "--longer") longer = args[++i]; // the length to make the song from --suno
+                else if (args[i] == "--cover") cover = args[++i];
                 else if (args[i] == "--workspace") space = args[++i];
                 else if (args[i] == "--suno") suno = args[++i];
                 else if (args[i] == "--yes" || args[i] == "--yes-once") { yes = true; once = args[i] == "--yes-once"; }
@@ -95,6 +97,15 @@ namespace SunoToAbleton
                     {
                         PromptText p = PromptText.Read(File.ReadAllText(make));
                         SunoSpace into = null;
+                        if (cover != null)
+                        {
+                            List<SunoSong> found = library.Coverable(cover);
+                            foreach (SunoSong s in found) Console.WriteLine("Found: " + s.Title + (s.By == "" ? "" : " by " + s.By));
+                            if (found.Count == 0) throw new IOException("There is no song called " + cover + ".");
+                            SunoSong source = library.One(found[0].Id);
+                            Console.WriteLine("Words: " + PromptBook.SungWords(source.Lyrics).Replace("\n", " / "));
+                            p.Wish.Cover = source.Id; p.Wish.CoverTitle = source.Title;
+                        }
                         if (space != null)
                         {
                             var spaces = library.Spaces();
@@ -107,6 +118,12 @@ namespace SunoToAbleton
                     foreach (SunoSong s in library.Songs(null)) Console.WriteLine("Song: " + s.Title);
                     SunoSong song = library.Songs(suno).Find(s => s.Title == suno);
                     if (song == null) throw new IOException("There is no song called " + suno + ".");
+                    if (longer != null)
+                    {
+                        Console.WriteLine("Original: " + library.OriginalLength(song).ToString("0", CultureInfo.InvariantCulture));
+                        foreach (SunoSong s in library.Longer(song, song.Seconds - 25, PromptBook.Seconds(longer), null, Console.WriteLine, question => { Console.WriteLine(question); return yes; })) Console.WriteLine("Longer: " + s.Title + " " + s.Page);
+                        return 0;
+                    }
                     inputs.Add(library.Fetch(song, options.OutputFolder ?? ".", Console.WriteLine, question => { Console.WriteLine(question); bool said = yes; if (once) yes = false; return said; }));
                 }
                 catch (Exception e) { Console.Error.WriteLine(e is IOException || e is OperationCanceledException ? e.Message : e.ToString()); return 1; }

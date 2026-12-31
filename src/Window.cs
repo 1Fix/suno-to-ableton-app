@@ -579,6 +579,217 @@ namespace SunoToAbleton
         public void Example(string t) { find.Text = t; }
     }
 
+    /// <summary>Finds a song to make a cover of: one of the user's own, one they liked, or one from a Suno link.</summary>
+    class CoverForm : Form
+    {
+        readonly TextBox find = new TextBox();
+        readonly ListBox list = new ListBox();
+        readonly Canvas page;
+        readonly Pill look, use, listen, none, cancel;
+        readonly System.Windows.Forms.Timer pause = new System.Windows.Forms.Timer { Interval = 700 };
+        string said = "", asked;
+        /// <summary>Looks for songs with some words. The answer comes back through Take or Say.</summary>
+        public Action<string> Search;
+        /// <summary>The picked song, or null for no cover.</summary>
+        public SunoSong Chosen;
+
+        public CoverForm(bool has)
+        {
+            Text = "Make a cover or remix of a song";
+            BackColor = Look.Card; ForeColor = Look.Text; Font = Look.Font(14);
+            AutoScaleMode = AutoScaleMode.None;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = MinimizeBox = ShowInTaskbar = false;
+            StartPosition = FormStartPosition.CenterParent;
+            int pad = Look.Px(24), wide = Look.Px(560), high = Look.Px(32), top = Look.Px(42), listTop = Look.Px(116), tall = Look.Px(360), foot = listTop + tall + Look.Px(16);
+            look = new Pill("Search", false, () => Ask());
+            int box = wide - look.Wanted - Look.Px(8);
+            page = new Canvas((g, r) =>
+            {
+                Look.Write(g, "Type part of the title or style, or paste a Suno link", Look.Font(12, true), Look.Soft, new Rectangle(pad, top - Look.Px(20), wide, Look.Px(18)));
+                Look.Fill(g, new RectangleF(pad, top, box, high), 8, Look.Raised);
+                Look.Write(g, said, Look.Font(13), Look.Soft, new Rectangle(pad, top + high + Look.Px(4), wide, Look.Px(36)), TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+            }) { BackColor = Look.Card, Dock = DockStyle.Fill };
+            Controls.Add(page);
+            Window.Box(find, "Type part of the title or style, or paste a Suno link");
+            find.MaxLength = 200;
+            list.AccessibleName = "Songs to make a cover of";
+            list.BorderStyle = BorderStyle.None; list.BackColor = Look.Card; list.ForeColor = Look.Text;
+            list.DrawMode = DrawMode.OwnerDrawFixed; list.ItemHeight = Look.Px(36); list.IntegralHeight = false;
+            use = new Pill("Use this song", true, () => { Chosen = list.SelectedItem as SunoSong; if (Chosen != null) DialogResult = DialogResult.OK; });
+            listen = new Pill("Listen", false, () => Window.Listen(list.SelectedItem as SunoSong));
+            none = new Pill("No cover", false, () => { Chosen = null; DialogResult = DialogResult.OK; }) { Visible = has };
+            cancel = new Pill("Cancel", false, () => DialogResult = DialogResult.Cancel);
+            page.Controls.AddRange(new Control[] { find, look, list, use, listen, none, cancel });
+            find.SetBounds(pad + Look.Px(10), top + (high - find.PreferredHeight) / 2, box - Look.Px(20), find.PreferredHeight);
+            look.SetBounds(pad + wide - look.Wanted, top, look.Wanted, high);
+            list.SetBounds(pad, listTop, wide, tall);
+            int x = pad;
+            foreach (Pill p in new[] { use, listen }.Concat(has ? new[] { none } : new Pill[0]).Concat(new[] { cancel })) { p.SetBounds(x, foot, p.Wanted, high); x += p.Wanted + Look.Px(8); }
+            ClientSize = new Size(wide + 2 * pad, foot + high + Look.Px(20));
+            CancelButton = cancel;
+            list.DrawItem += (s, e) => { if (e.Index >= 0) Window.DrawSong(e, (SunoSong)list.Items[e.Index]); };
+            list.SelectedIndexChanged += (s, e) => Ready();
+            list.DoubleClick += (s, e) => use.PerformClick();
+            list.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) use.PerformClick(); };
+            find.TextChanged += (s, e) => { pause.Stop(); pause.Start(); };
+            pause.Tick += (s, e) => Ask();
+            find.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; if (find.Text.Trim() == asked) use.PerformClick(); else Ask(); }
+                int to = list.SelectedIndex + (e.KeyCode == Keys.Down ? 1 : e.KeyCode == Keys.Up ? -1 : 0);
+                if (e.KeyCode != Keys.Down && e.KeyCode != Keys.Up) return;
+                if (to >= 0 && to < list.Items.Count) list.SelectedIndex = to;
+                e.Handled = true;
+            };
+            Ready();
+            Shown += (s, e) => { find.Focus(); Ask(); };
+            FormClosed += (s, e) => pause.Dispose();
+        }
+
+        void Ready() { use.Enabled = listen.Enabled = list.SelectedItem != null; use.Invalidate(); listen.Invalidate(); }
+
+        void Ask()
+        {
+            pause.Stop();
+            string text = find.Text.Trim();
+            if (text == asked) return;
+            asked = text;
+            list.Items.Clear(); Ready();
+            Say("Looking for songs...");
+            Search?.Invoke(text);
+        }
+
+        public void Say(string t) { said = t; page.Invalidate(); }
+        /// <summary>Shows what was found, unless the user has typed something else since.</summary>
+        public void Take(string text, List<SunoSong> found)
+        {
+            if (text != asked) return;
+            list.Items.Clear();
+            list.Items.AddRange(found.ToArray());
+            if (found.Count > 0) list.SelectedIndex = 0;
+            Ready();
+            Say(found.Count == 0 ? "No songs found. For a song by someone else, like it in Suno or paste its link here." : "Your own songs come first, then ones by others that you liked.");
+        }
+        public void Trouble(string text, string why) { if (text != asked) return; asked = null; Say(why); } // so that Search tries again
+        public void Example(string t) { find.Text = asked = t; pause.Stop(); }
+    }
+
+    /// <summary>Asks how long a song should become, and from where Suno should carry it on.</summary>
+    class LongerForm : Form
+    {
+        readonly TextBox length = new TextBox(), start = new TextBox();
+        readonly Canvas page;
+        readonly SunoSong song;
+        string wrong = "";
+        /// <summary>Both in seconds.</summary>
+        public int Target, From;
+
+        public LongerForm(SunoSong song, double original)
+        {
+            this.song = song;
+            Text = "Make the song longer";
+            BackColor = Look.Card; ForeColor = Look.Text; Font = Look.Font(14);
+            AutoScaleMode = AutoScaleMode.None;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = MinimizeBox = ShowInTaskbar = false;
+            StartPosition = FormStartPosition.CenterParent;
+            int pad = Look.Px(24), wide = Look.Px(420), high = Look.Px(32), box = Look.Px(90), first = Look.Px(116), second = Look.Px(176), foot = Look.Px(262);
+            // A cover aims for its original. The ending is left out, or it would come in the middle.
+            int from = (int)Math.Max(1, song.Seconds - 25), most = from + SunoLibrary.MostAdded;
+            length.Text = Window.Clock(Math.Min(most, original > song.Seconds + 5 ? Math.Ceiling(original) : song.Seconds + 120));
+            start.Text = Window.Clock(from);
+            page = new Canvas((g, r) =>
+            {
+                Look.Write(g, song.Title == "" ? "Untitled" : song.Title, Look.Font(18, true), Look.Text, new Rectangle(pad, Look.Px(18), wide, Look.Px(28)));
+                Look.Write(g, "It's " + Window.Clock(song.Seconds) + " now" + (original > 0 ? ", and the original is " + Window.Clock(original) : "") + ". One go can take it to " + Window.Clock(most) + ".", Look.Font(13), Look.Soft, new Rectangle(pad, Look.Px(48), wide, Look.Px(22)));
+                foreach (var line in new[] { new { y = first, t = "How long should it be?", about = "Minutes and seconds, such as 6:13" }, new { y = second, t = "Carry on from", about = "Before the ending, so it doesn't end in the middle" } })
+                {
+                    Look.Write(g, line.t, Look.Font(14, true), Look.Text, new Rectangle(pad, line.y - Look.Px(4), wide - box - Look.Px(10), Look.Px(22)));
+                    Look.Write(g, line.about, Look.Font(12), Look.Soft, new Rectangle(pad, line.y + Look.Px(18), wide - box - Look.Px(10), Look.Px(18)));
+                    Look.Fill(g, new RectangleF(pad + wide - box, line.y, box, high), 8, Look.Raised);
+                }
+                Look.Write(g, wrong == "" ? "You're asked again before it uses credits." : wrong, Look.Font(13), wrong == "" ? Look.Soft : Look.Red, new Rectangle(pad, second + Look.Px(44), wide, Look.Px(36)), TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+            }) { BackColor = Look.Card, Dock = DockStyle.Fill };
+            Controls.Add(page);
+            Window.Box(length, "How long it should be"); Window.Box(start, "Carry on from");
+            var go = new Pill("Make it longer", true, Take);
+            var cancel = new Pill("Cancel", false, () => DialogResult = DialogResult.Cancel);
+            page.Controls.AddRange(new Control[] { length, start, go, cancel });
+            length.SetBounds(pad + wide - box + Look.Px(12), first + (high - length.PreferredHeight) / 2, box - Look.Px(24), length.PreferredHeight);
+            start.SetBounds(pad + wide - box + Look.Px(12), second + (high - start.PreferredHeight) / 2, box - Look.Px(24), start.PreferredHeight);
+            go.SetBounds(pad, foot, go.Wanted, high); cancel.SetBounds(go.Right + Look.Px(8), foot, cancel.Wanted, high);
+            ClientSize = new Size(wide + 2 * pad, foot + high + Look.Px(20));
+            AcceptButton = go; CancelButton = cancel;
+        }
+
+        void Take()
+        {
+            Target = PromptBook.Seconds(length.Text); From = PromptBook.Seconds(start.Text);
+            wrong = Target == 0 || From == 0 ? "Type minutes and seconds, such as 6:13." : From > song.Seconds ? "Carry on from a point inside the song." : Target <= song.Seconds ? "It's " + Window.Clock(song.Seconds) + " already. Type more than that."
+                : Target - From > SunoLibrary.MostAdded ? "That's too much for one go. The most is " + Window.Clock(From + SunoLibrary.MostAdded) + ". You can do it again after." : Target - From < SunoLibrary.LeastAdded ? "Suno adds 15 seconds or more. Carry on from an earlier point." : "";
+            if (wrong == "") DialogResult = DialogResult.OK; else page.Invalidate();
+        }
+    }
+
+    /// <summary>A percentage to drag, with its name and value above it.</summary>
+    class Slider : Control
+    {
+        int value;
+        bool dragging;
+        /// <summary>What a double-click goes back to.</summary>
+        public Func<int> Usual;
+        /// <summary>When the user moves it.</summary>
+        public event Action Moved;
+
+        public Slider(string name, string about)
+        {
+            Text = name;
+            AccessibleName = name; AccessibleDescription = about; AccessibleRole = AccessibleRole.Slider;
+            Cursor = Cursors.Hand;
+            TabStop = true;
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+        }
+
+        public int Value { get { return value; } set { this.value = Math.Max(0, Math.Min(100, value)); Invalidate(); } }
+
+        int Knob { get { return Look.Px(14); } }
+        void To(int v) { v = Math.Max(0, Math.Min(100, v)); if (v == value) return; Value = v; Moved?.Invoke(); }
+        void At(int x) { To((int)Math.Round((x - Knob / 2.0) * 100 / Math.Max(1, Width - Knob))); }
+
+        protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); if (e.Button != MouseButtons.Left) return; Focus(); if (e.Clicks > 1) { dragging = false; if (Usual != null) To(Usual()); return; } dragging = true; if (e.Y >= Look.Px(18)) At(e.X); }
+        protected override void OnMouseMove(MouseEventArgs e) { base.OnMouseMove(e); if (dragging) At(e.X); }
+        protected override void OnMouseUp(MouseEventArgs e) { base.OnMouseUp(e); dragging = false; }
+        protected override void OnGotFocus(EventArgs e) { base.OnGotFocus(e); Invalidate(); }
+        protected override void OnLostFocus(EventArgs e) { base.OnLostFocus(e); dragging = false; Invalidate(); }
+        protected override void OnEnabledChanged(EventArgs e) { base.OnEnabledChanged(e); Invalidate(); }
+        protected override bool IsInputKey(Keys k) { return k == Keys.Left || k == Keys.Right || k == Keys.Up || k == Keys.Down || base.IsInputKey(k); }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            int by = e.KeyCode == Keys.Right || e.KeyCode == Keys.Up ? 1 : e.KeyCode == Keys.Left || e.KeyCode == Keys.Down ? -1 : e.KeyCode == Keys.PageUp ? 10 : e.KeyCode == Keys.PageDown ? -10 : e.KeyCode == Keys.Home ? -100 : e.KeyCode == Keys.End ? 100 : 0;
+            if (by == 0) return;
+            To(value + by);
+            e.Handled = true;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.Clear(Parent.BackColor);
+            Look.Smooth(g);
+            int number = Look.Px(40), line = Look.Px(18);
+            Look.Write(g, Text, Look.Font(12, true), Look.Soft, new Rectangle(0, 0, Width - (Enabled ? number : 0), line));
+            if (Enabled) Look.Write(g, value + "%", Look.Font(12, true), Look.Text, new Rectangle(Width - number, 0, number, line), TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
+            float y = line + Look.Px(2) + Knob / 2f, tall = Look.Px(4), x = Knob / 2f + (Width - Knob) * value / 100f;
+            Look.Fill(g, new RectangleF(0, y - tall / 2, Width, tall), 2, Look.Raised);
+            if (!Enabled) return;
+            Look.Fill(g, new RectangleF(0, y - tall / 2, Math.Max(tall, x), tall), 2, Look.Amber);
+            using (var b = new SolidBrush(Look.Amber)) g.FillEllipse(b, x - Knob / 2f, y - Knob / 2f, Knob, Knob);
+            if (Focused) using (var p = new Pen(Look.Text, 2 * Look.Scale)) g.DrawEllipse(p, x - Knob / 2f + 1, y - Knob / 2f + 1, Knob - 2, Knob - 2);
+        }
+    }
+
     /// <summary>A panel that is drawn by a function.</summary>
     class Canvas : Panel
     {
@@ -642,6 +853,20 @@ namespace SunoToAbleton
             Words = new[] { new[] { "Signing" }, new[] { "Sending" }, new[] { "Making" } },
             Ends = new[] { 0.05, 0.15, 1 }
         };
+        static readonly Job Adding = new Job
+        {
+            Title = "Making your song longer", About = "If you stop, Suno still makes and charges for it. ",
+            Steps = new[] { "Sign in to Suno", "Send the song", "Suno makes the new part, twice", "Join each one to the song" },
+            Words = new[] { new[] { "Signing" }, new[] { "Sending" }, new[] { "Making" }, new[] { "Joining" } },
+            Ends = new[] { 0.05, 0.1, 0.8, 1 }
+        };
+        static readonly Job Finding = new Job
+        {
+            Title = "Getting the song ready", About = "Nothing is spent yet. ",
+            Steps = new[] { "Sign in to Suno", "Read the song's words and length" },
+            Words = new[] { new[] { "Signing" }, new[] { "Reading" } },
+            Ends = new[] { 0.3, 1 }
+        };
         static readonly Job Getting = new Job
         {
             Title = "Getting your song from Suno", About = "After this it builds the Ableton project. ",
@@ -659,7 +884,10 @@ namespace SunoToAbleton
         Target For { get { return (Target)Math.Max(0, Array.IndexOf(Programs, target.Value)); } }
         readonly TextBox bpm = new TextBox(), words = new TextBox();
         readonly PromptBook book = new PromptBook();
-        readonly Pill prompt, copyLyrics, copyStyle, copyExclude, savePrompt, openPrompt, sendPrompt, listen, leavePrompt;
+        readonly Pill prompt, copyLyrics, copyStyle, copyExclude, savePrompt, openPrompt, sendPrompt, listen, leavePrompt, cover, coverThis, unsung, onSite, longer;
+        readonly Slider weird, close, near;
+        SunoSong source; // the song to make a cover of
+        string sourceWords = "";
         readonly Picker genre, key, mood, voice, length, extras, binaural, arrangement, model;
         readonly TextBox pace = new TextBox(), title = new TextBox(), own = new TextBox(), sing = new TextBox(), lyrics = new TextBox(), style = new TextBox(), exclude = new TextBox();
         string settings = "";
@@ -733,8 +961,8 @@ namespace SunoToAbleton
             songs.DrawMode = DrawMode.OwnerDrawFixed;
             songs.ItemHeight = Look.Px(40);
             songs.IntegralHeight = false;
-            songs.DrawItem += DrawSong;
-            songs.SelectedIndexChanged += (s, e) => { get.Enabled = songs.SelectedItem != null; get.Invalidate(); };
+            songs.DrawItem += (s, e) => { if (e.Index >= 0) DrawSong(e, (SunoSong)songs.Items[e.Index]); };
+            songs.SelectedIndexChanged += (s, e) => { get.Enabled = coverThis.Enabled = longer.Enabled = songs.SelectedItem != null; get.Invalidate(); coverThis.Invalidate(); longer.Invalidate(); };
             songs.DoubleClick += (s, e) => get.PerformClick();
             songs.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) get.PerformClick(); };
             prompt = Button("Write a Suno prompt", false, () => Go(State.Prompt));
@@ -756,7 +984,14 @@ namespace SunoToAbleton
             savePrompt = Button("Save", false, SavePrompt);
             openPrompt = Button("Open saved", false, OpenPrompt);
             sendPrompt = Button("Send to Suno", true, SendPrompt);
-            listen = Button("Listen", false, () => { var s = songs.SelectedItem as SunoSong; if (s != null && Regex.IsMatch(s.Page ?? "", @"^https://suno\.com/")) Process.Start(s.Page); });
+            listen = Button("Listen", false, () => Listen(songs.SelectedItem as SunoSong));
+            cover = Button("Choose a song...", false, PickCover);
+            coverThis = Button("Cover", false, () => { var s = songs.SelectedItem as SunoSong; if (s != null) TakeCover(s); });
+            longer = Button("Longer", false, MakeLonger);
+            weird = new Slider("Weirdness", "Low stays close to what you expect, high goes experimental") { Usual = () => Usual("weirdness") };
+            close = new Slider("Style Influence", "How closely Suno follows the Style text") { Usual = () => Usual("influence") };
+            near = new Slider("Audio Influence", "How close a cover stays to its song") { Usual = () => int.Parse(PromptBook.UsualAudio), Value = int.Parse(PromptBook.UsualAudio), Enabled = false };
+            foreach (Slider s in new[] { weird, close, near }) s.Moved += () => { settings = book.Write(Wish()).Settings; main.Invalidate(); };
             space = Button("Workspace: none", false, PickSpace);
             leavePrompt = Button("Back", false, () => Go(State.Start));
             for (int i = 0; i < 3; i++)
@@ -787,7 +1022,14 @@ namespace SunoToAbleton
             details = Button("Full details", false, () => Start(Path.Combine(result.ProjectFolder, "What was built.txt")));
             again = Button("Do another song", false, () => Go(State.Start));
             retry = Button("Try again", true, () => Go(before));
-            main.Controls.AddRange(new Control[] { folder, files, suno, song, words, find, songs, get, listen, back, signOut, last, lastMaster, stop, open, master, show, details, again, retry, listArea });
+            unsung = Button("Make it instrumental", false, MakeInstrumental);
+            onSite = Button("Open it in Suno", false, () =>
+            {
+                Process.Start("https://suno.com/song/" + Uri.EscapeDataString(source.Id));
+                note = "Copy the texts into Suno's boxes";
+                Go(State.Prompt);
+            });
+            main.Controls.AddRange(new Control[] { folder, files, suno, song, words, find, songs, get, listen, coverThis, longer, back, signOut, last, lastMaster, stop, open, master, show, details, again, retry, unsung, onSite, listArea });
 
             target = new Picker("Make it for", false, Programs) { Value = Programs[0] };
             even = new Switch("Steady drums", "Even out the loudness of the hits, like a metronome");
@@ -830,7 +1072,7 @@ namespace SunoToAbleton
 
         // ---- The prompt screen
 
-        Control[] PromptParts { get { return new Control[] { genre, pace, key, mood, voice, length, extras, binaural, arrangement, model, title, own, sing, lyrics, copyLyrics, style, copyStyle, exclude, copyExclude, sendPrompt, space, savePrompt, openPrompt, leavePrompt }; } }
+        Control[] PromptParts { get { return new Control[] { cover, genre, pace, key, mood, voice, length, extras, binaural, arrangement, model, title, own, sing, lyrics, copyLyrics, style, copyStyle, exclude, copyExclude, weird, close, near, sendPrompt, space, savePrompt, openPrompt, leavePrompt }; } }
 
         Pill CopyButton(TextBox from)
         {
@@ -878,13 +1120,16 @@ namespace SunoToAbleton
             genres.Show(this);
         }
 
-        /// <summary>A genre brings its own tempo, key and mood.</summary>
+        int Usual(string slider) { int p; return int.TryParse(book.Default(genre.Value, slider), out p) ? p : 50; }
+
+        /// <summary>A genre brings its own tempo, key, mood, Weirdness and Style Influence.</summary>
         void TakeGenre()
         {
             filling = true;
             pace.Text = book.Default(genre.Value, "bpm");
             mood.Value = book.Default(genre.Value, "mood");
             SetKey(book.Default(genre.Value, "key"));
+            weird.Value = Usual("weirdness"); close.Value = Usual("influence");
             filling = false;
             WritePrompt();
         }
@@ -910,7 +1155,7 @@ namespace SunoToAbleton
         {
             int bpm;
             bool good = int.TryParse(pace.Text.Trim(), out bpm) && bpm >= 20 && bpm <= 300; // otherwise the genre's own
-            return new PromptWish { Genre = genre.Value, Bpm = good ? bpm.ToString() : book.Default(genre.Value, "bpm"), Key = key.Value, Mood = mood.Value, Voice = voice.Value, Binaural = binaural.Value, Arrangement = arrangement.Value, Model = model.Value, Extras = extras.Values, Title = title.Text.Trim(), Own = own.Text, Words = sing.Text, Minutes = length.Value[0] - '0' };
+            return new PromptWish { Genre = genre.Value, Bpm = good ? bpm.ToString() : book.Default(genre.Value, "bpm"), Key = key.Value, Mood = mood.Value, Voice = voice.Value, Binaural = binaural.Value, Arrangement = arrangement.Value, Model = model.Value, Weirdness = weird.Value.ToString(), Influence = close.Value.ToString(), Audio = near.Value.ToString(), Cover = source == null ? "" : source.Id, CoverTitle = source == null ? "" : source.Title, Extras = extras.Values, Title = title.Text.Trim(), Own = own.Text, Words = sing.Text, Minutes = length.Value[0] - '0' };
         }
 
         void WritePrompt()
@@ -997,6 +1242,10 @@ namespace SunoToAbleton
             if (book.Names("voice").Contains(p.Wish.Voice)) voice.Value = p.Wish.Voice;
             pace.Text = p.Wish.Bpm; mood.Value = p.Wish.Mood; SetKey(p.Wish.Key); extras.Values = p.Wish.Extras; length.Value = Math.Max(3, Math.Min(8, p.Wish.Minutes)) + " min"; binaural.Value = p.Wish.Binaural == "" ? "None" : p.Wish.Binaural; arrangement.Value = p.Wish.Arrangement == "" ? "Usual" : p.Wish.Arrangement; model.Value = PromptBook.Models.Contains(p.Wish.Model) ? p.Wish.Model : PromptBook.Models[0];
             title.Text = p.Wish.Title; own.Text = p.Wish.Own.Replace("\n", "\r\n"); sing.Text = p.Wish.Words.Replace("\n", "\r\n");
+            Func<string, int, int> set = (name, usual) => { Match m = Regex.Match(p.Settings, name + @": (\d+)"); return m.Success ? int.Parse(m.Groups[1].Value) : usual; };
+            weird.Value = set("Weirdness", Usual("weirdness")); close.Value = set("Style Influence", Usual("influence")); near.Value = set("Audio Influence", near.Usual());
+            sourceWords = "";
+            SetCover(p.Wish.Cover == "" ? null : new SunoSong { Id = p.Wish.Cover, Title = p.Wish.CoverTitle });
             filling = false;
             // Files from before 0.10 don't say what was changed by hand, so there all that this version would write differently counts.
             string[] now = Texts(book.Write(Wish())), then = Texts(p);
@@ -1009,26 +1258,30 @@ namespace SunoToAbleton
         string note = "";
 
         int Half { get { return (promptWide - Look.Px(10)) / 2; } }
-        int promptWide, outLeft, styleTop, excludeTop, settingsTop, wordsTop;
+        int promptWide, outLeft, styleTop, excludeTop, slidersTop, settingsTop, wordsTop;
 
         void ArrangePrompt(int w, int h)
         {
-            int pad = Look.Px(24), step = Look.Px(56), high = Look.Px(32), inner = Look.Px(10);
+            int pad = Look.Px(24), step = Look.Px(53), high = Look.Px(32), inner = Look.Px(10);
             promptWide = Look.Px(290); outLeft = pad + promptWide + Look.Px(24);
             int right = pad + Half + inner, y = Look.Px(84);
             Action<TextBox, int, int, int, int> box = (t, x, top, w1, tall) => Put(t, x + inner, top + (t.Multiline ? Look.Px(7) : (tall - t.PreferredHeight) / 2), w1 - 2 * inner, t.Multiline ? tall - Look.Px(12) : t.PreferredHeight);
+            Put(cover, pad, y, promptWide, high); y += step;
             Put(genre, pad, y, promptWide, high); y += step;
             box(pace, pad, y, Look.Px(60), high); Put(key, pad + Look.Px(70), y, Look.Px(130), high); Put(length, pad + Look.Px(210), y, Look.Px(80), high); y += step;
             Put(mood, pad, y, Half, high); Put(voice, right, y, Half, high); y += step;
             Put(extras, pad, y, Half, high); Put(binaural, right, y, Half, high); y += step;
             Put(arrangement, pad, y, Half, high); Put(model, right, y, Half, high); y += step;
             box(title, pad, y, promptWide, high); y += step;
-            box(own, pad, y, promptWide, Look.Px(50)); y += Look.Px(74);
+            box(own, pad, y, promptWide, Look.Px(50)); y += Look.Px(71);
             wordsTop = y; box(sing, pad, y, promptWide, h - pad - y);
 
             int wide = w - outLeft - pad, copy = Look.Px(76), small = Look.Px(28);
             settingsTop = h - pad - Look.Px(34);
-            excludeTop = settingsTop - Look.Px(40) - Look.Px(46);
+            slidersTop = settingsTop - Look.Px(46);
+            excludeTop = slidersTop - Look.Px(36) - Look.Px(46);
+            int each = (wide - Look.Px(40)) / 3;
+            for (int i = 0; i < 3; i++) Put(new[] { weird, close, near }[i], outLeft + i * (each + Look.Px(20)), slidersTop, each, Look.Px(36));
             styleTop = excludeTop - Look.Px(36) - Look.Px(132);
             box(lyrics, outLeft, Look.Px(84), wide, styleTop - Look.Px(36) - Look.Px(84));
             box(style, outLeft, styleTop, wide, Look.Px(132));
@@ -1052,7 +1305,8 @@ namespace SunoToAbleton
             Look.Write(g, many ? "Many options: the genre may get lost" : note == "" ? "Pick on the left, edit on the right" : note, Look.Font(13), many ? Look.Amber : Look.Soft, new Rectangle(outLeft, Look.Px(14), savePrompt.Left - outLeft - Look.Px(10), Look.Px(32)));
             Action<string, int, int> label = (t, x, top) => Look.Write(g, t, Look.Font(12, true), Look.Soft, new Rectangle(x, top - Look.Px(20), t.Length > 20 ? promptWide : Half, Look.Px(18)));
             Action<int, int, int, int> back = (x, top, w, h) => Look.Fill(g, new RectangleF(x, top, w, h), 8, Look.Raised);
-            int y = genre.Top, step = Look.Px(56), high = Look.Px(32);
+            int y = cover.Top, step = Look.Px(53), high = Look.Px(32);
+            label("Cover or remix", pad, y); y += step;
             label("Genre", pad, y); y += step;
             label("BPM", pad, y); back(pad, y, Look.Px(60), high); label("Key", pad + Look.Px(70), y); label("Length", pad + Look.Px(210), y); y += step;
             label("Make me feel", pad, y); label("Voice", right, y); y += step;
@@ -1070,8 +1324,8 @@ namespace SunoToAbleton
             made("Lyrics", Look.Px(84), lyrics, styleTop - Look.Px(36) - Look.Px(84), PromptBook.MostLyrics);
             made("Style", styleTop, style, Look.Px(132), PromptBook.MostStyle);
             made("Exclude", excludeTop, exclude, Look.Px(46), 0);
-            Look.Write(g, "Settings", Look.Font(14, true), Look.Amber, new Rectangle(outLeft, settingsTop - Look.Px(34), Look.Px(80), Look.Px(26)));
-            Look.Write(g, settings.Substring(settings.IndexOf('\n') + 1).Replace("\n", "    ").Replace("Style Influence", "Influence").Replace("Length: ", "").Replace(":  ", " ").Replace(" (Suno may come in shorter)", ""), Look.Font(12), Look.Text, new Rectangle(outLeft + Look.Px(80), settingsTop - Look.Px(34), wide - Look.Px(80), Look.Px(26)));
+            Look.Write(g, "Settings", Look.Font(14, true), Look.Amber, new Rectangle(outLeft, slidersTop - Look.Px(30), Look.Px(80), Look.Px(26)));
+            Look.Write(g, "Variety: 0    " + length.Value + (source == null ? "    Audio Influence is for covers" : ""), Look.Font(12), Look.Text, new Rectangle(outLeft + Look.Px(80), slidersTop - Look.Px(30), wide - Look.Px(80), Look.Px(26)));
         }
 
         public static void Box(TextBox box, string name)
@@ -1117,13 +1371,16 @@ namespace SunoToAbleton
             foreach (Control c in PromptParts) c.Visible = s == State.Prompt;
             ShowRewrites();
             side.Visible = s != State.Prompt;
-            words.Visible = find.Visible = songs.Visible = get.Visible = listen.Visible = back.Visible = signOut.Visible = s == State.Songs;
+            words.Visible = find.Visible = songs.Visible = get.Visible = listen.Visible = coverThis.Visible = longer.Visible = back.Visible = signOut.Visible = s == State.Songs;
             last.Visible = lastMaster.Visible = s == State.Start && lastSet != null;
             stop.Visible = s == State.Working;
             open.Visible = show.Visible = again.Visible = listArea.Visible = s == State.Done;
             details.Visible = s == State.Done && !mastered;
             master.Visible = details.Visible && !Elsewhere;
             retry.Visible = s == State.Failed;
+            retry.Text = before == State.Prompt ? "Back to the prompt" : "Try again";
+            unsung.Visible = s == State.Failed && refused;
+            onSite.Visible = unsung.Visible && source != null;
             foreach (Control c in side.Controls) c.Enabled = s != State.Working;
             clock.Enabled = s == State.Working && !pictures;
             Arrange();
@@ -1152,14 +1409,18 @@ namespace SunoToAbleton
             Put(signOut, w - pad - signOut.Wanted, Look.Px(26), signOut.Wanted, Look.Px(34));
             Put(find, w - pad - find.Wanted, Look.Px(80), find.Wanted, Look.Px(36));
             Put(words, pad + Look.Px(12), Look.Px(89), find.Left - pad - Look.Px(32), words.PreferredHeight);
-            Put(songs, pad, Look.Px(130), w - 2 * pad, h - Look.Px(130) - high - pad - Look.Px(14));
+            Put(songs, pad, Look.Px(130), w - 2 * pad, h - Look.Px(130) - high - pad - Look.Px(36));
             Put(get, pad, h - pad - high, get.Wanted, high);
             Put(listen, get.Right + Look.Px(8), h - pad - high, listen.Wanted, high);
-            Put(back, listen.Right + Look.Px(8), h - pad - high, back.Wanted, high);
+            Put(coverThis, listen.Right + Look.Px(8), h - pad - high, coverThis.Wanted, high);
+            Put(longer, coverThis.Right + Look.Px(8), h - pad - high, longer.Wanted, high);
+            Put(back, longer.Right + Look.Px(8), h - pad - high, back.Wanted, high);
             Put(lastMaster, w - pad - lastMaster.Wanted, h - Look.Px(56), lastMaster.Wanted, high);
             Put(last, lastMaster.Left - Look.Px(8) - last.Wanted, h - Look.Px(56), last.Wanted, high);
             Put(stop, pad, h - pad - high, Math.Max(stop.Wanted, Look.Px(110)), high);
             Put(retry, pad, h - pad - high, retry.Wanted, high);
+            Put(unsung, retry.Right + Look.Px(8), h - pad - high, unsung.Wanted, high);
+            Put(onSite, unsung.Right + Look.Px(8), h - pad - high, onSite.Wanted, high);
 
             int x = pad;
             foreach (Pill b in new[] { open, master, show, details }) if (b == open || b == show || result == null || !result.IsMaster && (b == details || !Elsewhere)) { Put(b, x, h - pad - high, b.Wanted, high); x += b.Wanted + Look.Px(8); }
@@ -1212,8 +1473,7 @@ namespace SunoToAbleton
             {
                 Look.Write(g, "Your Suno songs", Look.Font(24, true), Look.Text, new Rectangle(pad, Look.Px(24), signOut.Left - pad - Look.Px(12), Look.Px(38)));
                 Look.Fill(g, new RectangleF(pad, Look.Px(80), find.Left - pad - Look.Px(8), Look.Px(36)), 8, Look.Raised);
-                int x = back.Right + Look.Px(14);
-                Look.Write(g, songs.Items.Count == 0 ? "No songs found." : "You're asked first if it costs anything.", Look.Font(13), Look.Soft, new Rectangle(x, back.Top, r.Width - pad - x, back.Height));
+                Look.Write(g, songs.Items.Count == 0 ? "No songs found." : hint != "" ? hint : "You're asked first if it costs anything.", Look.Font(13), Look.Soft, new Rectangle(pad, back.Top - Look.Px(28), wide, Look.Px(22)));
             }
             else if (state == State.Working)
             {
@@ -1257,17 +1517,18 @@ namespace SunoToAbleton
             }
         }
 
-        void DrawSong(object sender, DrawItemEventArgs e)
+        /// <summary>Plays a song on its page in the browser.</summary>
+        public static void Listen(SunoSong s) { if (s != null && Regex.IsMatch(s.Page ?? "", @"^https://suno\.com/")) Process.Start(s.Page); }
+
+        public static void DrawSong(DrawItemEventArgs e, SunoSong s)
         {
-            if (e.Index < 0) return;
-            var s = (SunoSong)songs.Items[e.Index];
             Graphics g = e.Graphics;
             bool chosen = (e.State & DrawItemState.Selected) != 0;
             using (var b = new SolidBrush(Look.Card)) g.FillRectangle(b, e.Bounds);
             Look.Smooth(g);
             if (chosen) Look.Fill(g, new RectangleF(e.Bounds.X, e.Bounds.Y + 1, e.Bounds.Width, e.Bounds.Height - 2), 8, Look.Raised);
             int pad = Look.Px(12), right = e.Bounds.Right - pad, time = Look.Px(50), day = Look.Px(100);
-            Look.Write(g, s.Title == "" ? "Untitled" : s.Title, Look.Font(14, chosen), Look.Text, new Rectangle(e.Bounds.X + pad, e.Bounds.Y, right - time - day - e.Bounds.X - 2 * pad, e.Bounds.Height));
+            Look.Write(g, (s.Title == "" ? "Untitled" : s.Title) + (s.By == "" ? "" : "  by " + s.By), Look.Font(14, chosen), Look.Text, new Rectangle(e.Bounds.X + pad, e.Bounds.Y, right - time - day - e.Bounds.X - 2 * pad, e.Bounds.Height));
             DateTime made;
             if (DateTime.TryParse(s.Made, CultureInfo.InvariantCulture, DateTimeStyles.None, out made)) Look.Write(g, made.ToString("d MMM yyyy", CultureInfo.InvariantCulture), Look.Font(13), Look.Soft, new Rectangle(right - time - day, e.Bounds.Y, day, e.Bounds.Height));
             Look.Write(g, Clock(s.Seconds), Look.Font(13), Look.Soft, new Rectangle(right - time, e.Bounds.Y, time, e.Bounds.Height), TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
@@ -1305,7 +1566,7 @@ namespace SunoToAbleton
             Look.Fill(g, new RectangleF(r.Width - Look.Px(80), tempoTop, Look.Px(80), Look.Px(36)), 8, Look.Raised);
         }
 
-        static string Clock(double seconds) { return (int)(seconds / 60) + ":" + ((int)seconds % 60).ToString("00"); }
+        internal static string Clock(double seconds) { return (int)(seconds / 60) + ":" + ((int)seconds % 60).ToString("00"); }
 
         // ---- What is remembered between runs
 
@@ -1402,7 +1663,8 @@ namespace SunoToAbleton
         void Stop() { stopping = true; stop.Enabled = false; main.Invalidate(); }
 
         State before = State.Start; // where a failed job was started
-        void Fail(string why, State from = State.Start) { problem = why; before = from; Go(State.Failed); }
+        bool refused; // because of the words
+        void Fail(string why, State from = State.Start, bool words = false) { problem = why; before = from; refused = words; Go(State.Failed); }
 
         void Convert(string[] inputs, bool finished = false)
         {
@@ -1447,11 +1709,15 @@ namespace SunoToAbleton
             if (!library.SignedIn) library.SignIn();
         }
 
-        void List(List<SunoSong> found)
+        string hint = ""; // under the song list
+
+        void List(List<SunoSong> found) { List(found, ""); }
+        void List(List<SunoSong> found, string tip)
         {
+            hint = tip;
             songs.Items.Clear();
             songs.Items.AddRange(found.ToArray());
-            get.Enabled = false;
+            get.Enabled = coverThis.Enabled = longer.Enabled = false;
             if (found.Count > 0) songs.SelectedIndex = 0;
             Go(State.Songs);
             if (!ContainsFocus) Activate();
@@ -1462,10 +1728,126 @@ namespace SunoToAbleton
         {
             if (lyrics.TextLength > PromptBook.MostLyrics || style.TextLength > PromptBook.MostStyle) throw new InvalidOperationException("The Lyrics or Style text is too long for Suno. Shorten it first.");
             PromptWish w = Wish();
-            if (w.Title == "") w.Title = w.Genre;
+            if (w.Title == "") w.Title = source == null ? w.Genre : CoverName(w);
             var p = new PromptText { Wish = w, Lyrics = lyrics.Text, Style = style.Text, Exclude = exclude.Text, Settings = settings };
             note = "";
-            Run(Making, say => { SignIn(say); return library.Make(p, into, say, Agreed); }, made => { words.Text = w.Title; List(made); }, State.Prompt);
+            double wanted = source != null && source.Seconds > 0 ? source.Seconds : w.Minutes * 60;
+            Run(Making, say => { SignIn(say); return library.Make(p, into, say, Agreed); }, made => { words.Text = w.Title; List(made, made.Any(s => s.Seconds < wanted - 20) ? "Shorter than you wanted? Pick one and press Longer." : ""); }, State.Prompt);
+        }
+
+        /// <summary>Goes back to the prompt without a singer. Nothing is sent yet.</summary>
+        void MakeInstrumental()
+        {
+            voice.Value = "Instrumental";
+            WritePrompt();
+            if (byHand[0]) Rewrite(0); // edited lyrics would still hold the words; Undo brings them back
+            note = "Instrumental now, no words are sent";
+            Go(State.Prompt);
+        }
+
+        /// <summary>Asks how long the song should be, and has Suno add to it.</summary>
+        void MakeLonger()
+        {
+            var song = songs.SelectedItem as SunoSong;
+            if (song == null) return;
+            Run(Finding, say => { SignIn(say); say("Reading the song..."); return new[] { library.OriginalLength(song) }; }, original =>
+            {
+                Go(State.Songs);
+                int from, target;
+                using (var f = new LongerForm(song, original[0]))
+                {
+                    if (f.ShowDialog(this) != DialogResult.OK) return;
+                    from = f.From; target = f.Target;
+                }
+                Run(Adding, say => { SignIn(say); return library.Longer(song, from, target, into, say, Agreed); }, made => List(made, made.Any(s => s.Seconds < target - 20) ? "Still too short? Pick one and press Longer again." : ""), State.Songs);
+            }, State.Songs);
+        }
+
+        /// <summary>A cover's title when the user gave none, no longer than a title may be.</summary>
+        static string CoverName(PromptWish w)
+        {
+            string end = " (" + w.Genre + " cover)";
+            return (w.CoverTitle.Length + end.Length > 80 ? w.CoverTitle.Substring(0, Math.Max(0, 80 - end.Length)).TrimEnd() : w.CoverTitle) + end;
+        }
+
+        /// <summary>Lets the user find a song to make a cover of.</summary>
+        void PickCover()
+        {
+            stopping = false;
+            SunoSong chosen;
+            using (var f = new CoverForm(source != null))
+            using (var wake = new AutoResetEvent(false))
+            {
+                Action<Action> later = a => { try { f.BeginInvoke(a); } catch (InvalidOperationException) { } }; // it was closed
+                string wanted = null;
+                bool closed = false; // apart from stopping, which the next job sets back
+                f.Search = text => { Volatile.Write(ref wanted, text); wake.Set(); };
+                library.Forget();
+                // One search at a time. What was typed meanwhile is looked for next.
+                var asking = new Thread(() =>
+                {
+                    while (!Volatile.Read(ref closed))
+                    {
+                        string text = Interlocked.Exchange(ref wanted, null);
+                        if (text == null) { try { wake.WaitOne(200); } catch (ObjectDisposedException) { } continue; }
+                        try
+                        {
+                            bool signed = library.SignedIn;
+                            SignIn(t => later(() => f.Say(t)));
+                            if (!signed) later(() => { f.Say("Looking for songs..."); f.Activate(); });
+                            List<SunoSong> found = library.Coverable(text);
+                            later(() => f.Take(text, found));
+                        }
+                        catch (OperationCanceledException) { }
+                        catch (Exception x) { later(() => f.Trouble(text, x.Message)); }
+                    }
+                }) { IsBackground = true };
+                f.Shown += (s, e) => asking.Start();
+                DialogResult said = f.ShowDialog(this);
+                stopping = true;
+                Volatile.Write(ref closed, true);
+                asking.Join(3000);
+                if (said != DialogResult.OK) return;
+                chosen = f.Chosen;
+            }
+            if (chosen != null) { TakeCover(chosen); return; }
+            if (sourceWords != "" && sing.Text == sourceWords) sing.Text = "";
+            sourceWords = "";
+            SetCover(null);
+            note = "No cover: this makes a new song";
+            WritePrompt();
+        }
+
+        /// <summary>Gets the song's words and length from Suno, and opens the prompt screen for a cover of it.</summary>
+        void TakeCover(SunoSong song)
+        {
+            State from = state;
+            Run(Finding, say => { SignIn(say); say("Reading the song..."); return library.One(song.Id); }, found => UseCover(found), from);
+        }
+
+        void UseCover(SunoSong song)
+        {
+            string words = PromptBook.SungWords(song.Lyrics).Replace("\n", "\r\n");
+            filling = true;
+            // Suno sings none of the song's words unless they are sent along. Words that the user typed themselves stay.
+            bool take = sing.Text.Trim() == "" || sing.Text == sourceWords;
+            if (take) { sing.Text = words; sourceWords = words; }
+            length.Value = Math.Max(3, Math.Min(SunoLibrary.MostMinutes, (int)Math.Ceiling(song.Seconds / 60 - 0.1))) + " min";
+            filling = false;
+            SetCover(song);
+            WritePrompt();
+            note = words == "" || !take ? "Pick the style for your cover" : book.Sings(voice.Value) ? "The song's words are in Words to sing" : "Pick a voice to sing its words";
+            Go(State.Prompt);
+            if (!ContainsFocus) Activate();
+        }
+
+        void SetCover(SunoSong song)
+        {
+            source = song;
+            cover.Text = song == null ? "Choose a song..." : song.Title == "" ? "Untitled" : song.Title;
+            near.Enabled = song != null;
+            Making.Steps[1] = song == null ? "Send your prompt" : "Send your cover";
+            cover.Invalidate(); main.Invalidate();
         }
 
         /// <summary>Lets the user pick the Suno workspace that new songs go into.</summary>
@@ -1537,7 +1919,7 @@ namespace SunoToAbleton
                 Later(() =>
                 {
                     if (wrong is OperationCanceledException) { Go(stopped); return; }
-                    if (made == null) { Fail(wrong.Message, stopped); return; }
+                    if (made == null) { Fail(wrong.Message, stopped, wrong is WordsRefused); return; }
                     state = State.Start; // so that the next job can begin
                     done(made);
                 });
@@ -1600,6 +1982,14 @@ namespace SunoToAbleton
                     f.Take(new List<SunoSpace> { new SunoSpace { Id = "2", Name = "Everything else", Songs = 214 }, w.into, new SunoSpace { Id = "3", Name = "Demos", Songs = 38 }, new SunoSpace { Id = "4", Name = "Demos", Songs = 1 } });
                     f.Show(); Picture(f, folder, "16 workspace");
                 }
+                using (var f = new CoverForm(true) { ShowInTaskbar = false, StartPosition = FormStartPosition.Manual, Location = w.Location })
+                {
+                    f.Show(); f.Example("glass");
+                    f.Take("glass", new List<SunoSong> { new SunoSong { Title = "Glass Harbour", Made = "2026-11-05", Seconds = 361 }, new SunoSong { Title = "Glass Rooms", By = "someone", Made = "2026-10-21", Seconds = 214 } });
+                    Picture(f, folder, "18 choose a cover");
+                }
+                using (var f = new LongerForm(new SunoSong { Title = "Glass Harbour (Hard techno cover)", Seconds = 202 }, 361) { ShowInTaskbar = false, StartPosition = FormStartPosition.Manual, Location = w.Location }) { f.Show(); Picture(f, folder, "21 longer"); }
+                w.UseCover(new SunoSong { Id = "5", Title = "Glass Harbour", Seconds = 361, Lyrics = "[Verse]\nMade-up words for a picture\nOne more line\n\n[Chorus]\nAnd the chorus" }); w.near.Value = 65; w.Picture(folder, "19 cover");
                 foreach (string look in new[] { "", "italian" })
                     using (var f = new GenreList(w.book, w.genre.Value) { Location = w.Location })
                     {
@@ -1616,6 +2006,7 @@ namespace SunoToAbleton
                 w.Go(State.Working); w.Picture(folder, "10 making");
                 w.job = Getting; w.step = 1; w.progress = 0.46; w.now = "Downloading Synth (6 of 13)...";
                 w.Go(State.Working); w.Picture(folder, "8 getting");
+                w.Fail("Suno's check took the lyrics for copyrighted ones, so it made no song. That can happen with your own songs too.\n\nThe words it was sent:\n\nMade-up words for a picture\nOne more line\n\nYou can change them, or make it instrumental. Or make this cover on Suno's own site: the prompt screen has the text to copy and the slider values.\n\nIt cost no credits.", State.Prompt, true); w.Picture(folder, "20 words refused");
                 w.Fail("Can't work out the tempo. Type the song's BPM in the box and try again."); w.Picture(folder, "6 problem");
             }
         }
